@@ -13,6 +13,7 @@ export default function Login() {
       <Rounded_Button
         title="Iniciar Sesión"
         filled
+        //luego quito los logs nomas es para ver que jale
         onPress={() => console.log('Iniciar Sesión')}
       />
       <Rounded_Button
