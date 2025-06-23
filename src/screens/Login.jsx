@@ -18,7 +18,7 @@ export default function Login({navigation}) {
       />
       <Rounded_Button
         title="Registrarse"
-        onPress={() => console.log('Registrarse')
+        onPress={() => navigation.navigate('Register')
         
         }
       />
