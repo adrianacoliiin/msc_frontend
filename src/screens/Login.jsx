@@ -2,7 +2,7 @@
 import { View, Image, StyleSheet } from 'react-native';
 import Rounded_Button from '../components/Rounded_Button';
 
-export default function Login() {
+export default function Login({navigation}) {
   return (
     <View style={styles.container}>
       <Image
@@ -14,11 +14,13 @@ export default function Login() {
         title="Iniciar Sesión"
         filled
         //luego quito los logs nomas es para ver que jale
-        onPress={() => console.log('Iniciar Sesión')}
+        onPress={() => navigation.navigate('Login_with')}
       />
       <Rounded_Button
         title="Registrarse"
-        onPress={() => console.log('Registrarse')}
+        onPress={() => console.log('Registrarse')
+        
+        }
       />
     </View>
   );

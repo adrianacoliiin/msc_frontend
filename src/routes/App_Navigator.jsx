@@ -8,10 +8,13 @@ import Login_with from '../screens/Login_with';
 const Stack = createNativeStackNavigator();
 
 export default function App_Navigator() {
+
+    //ahorita para moverte le cambias en initial route en lo que vemos que pedo
   return (
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={Login} />
+        <Stack.Screen name="Login_with" component={Login_with} />
  
       </Stack.Navigator>
     </NavigationContainer>
