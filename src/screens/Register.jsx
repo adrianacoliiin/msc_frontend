@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { useState } from 'react';
-import Rounded_Input from '../components/Rounded_Input';
-import Rounded_Button from '../components/Rounded_Button';
+import Rounded_Input from '../components/botones/Rounded_Input';
+import Rounded_Button from '../components/botones/Rounded_Button';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function Register({ navigation }) {
@@ -13,7 +13,7 @@ export default function Register({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bienvenido</Text>
+      <Text style={styles.title}>Crear una Cuenta</Text>
 
       <Rounded_Input
         placeholder="Nombre:"
@@ -62,12 +62,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 20,
+    fontSize: 36,
     fontWeight: 'bold',
-    color: '#1E3A8A',
+    color: '#000000',
     marginBottom: 24,
-    textShadowColor: '#ccc',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 1,
   },
 });

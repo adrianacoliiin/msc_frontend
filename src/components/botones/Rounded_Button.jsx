@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filled: {
-    backgroundColor: '#4874A6', // blue-700
-    borderColor: '#4874A6',
+    backgroundColor: '#BDC4D4', 
+    borderColor: '#BDC4D4',
   },
   outlined: {
     backgroundColor: 'white',

@@ -1,6 +1,6 @@
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
-import Rounded_Input from '../components/Rounded_Input';
-import Rounded_Button from '../components/Rounded_Button';
+import Rounded_Input from '../components/botones/Rounded_Input';
+import Rounded_Button from '../components/botones/Rounded_Button';
 import { useState } from 'react';
 
 export default function Login_with({ navigation }) {

@@ -1,6 +1,6 @@
 // src/screens/Login.jsx
 import { View, Image, StyleSheet } from 'react-native';
-import Rounded_Button from '../components/Rounded_Button';
+import Rounded_Button from '../components/botones/Rounded_Button';
 
 export default function Login({navigation}) {
   return (

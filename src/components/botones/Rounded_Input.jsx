@@ -39,10 +39,10 @@ const styles = StyleSheet.create({
     maxWidth:700,
     width: '100%',
     height:46,
-    backgroundColor: '#fff',
+    backgroundColor: '#F3F3F3',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: '#A8A8A9',
 
     paddingHorizontal: 16,
     marginBottom: 16,
