@@ -1,8 +1,21 @@
-// src/components/Rounded_Button.jsx
-import { TouchableOpacity, Text, Animated, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, Animated, StyleSheet, ViewStyle, View } from 'react-native';
 import { useRef } from 'react';
 
-export default function Rounded_Button({ title, onPress, filled = false, extraStyle = {} }) {
+interface RoundedButtonProps {
+  title: string;
+  onPress: () => void;
+  filled?: boolean;
+  extraStyle?: ViewStyle;
+  iconRight?: React.ReactNode;
+}
+
+export default function Rounded_Button({
+  title,
+  onPress,
+  filled = false,
+  extraStyle = {},
+  iconRight,
+}: RoundedButtonProps) {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -21,19 +34,16 @@ export default function Rounded_Button({ title, onPress, filled = false, extraSt
   };
 
   return (
-    <Animated.View style={[{ transform: [{ scale }] }, styles.buttonWrapper]}>
+    <Animated.View style={[{ transform: [{ scale }] }, styles.buttonWrapper, extraStyle]}>
       <TouchableOpacity
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        style={[
-          styles.button,
-          filled ? styles.filled : styles.outlined,
-          extraStyle,
-        ]}
+        style={[styles.button, filled ? styles.filled : styles.outlined]}
       >
         <Text style={filled ? styles.filledText : styles.outlinedText}>
           {title}
         </Text>
+        {iconRight && <View style={{ marginLeft: 8 }}>{iconRight}</View>}
       </TouchableOpacity>
     </Animated.View>
   );
@@ -48,13 +58,15 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: 999,
     paddingVertical: 12,
-    height:46,
+    height: 46,
     paddingHorizontal: 24,
     borderWidth: 1,
     alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row', // permite ícono + texto
   },
   filled: {
-    backgroundColor: '#BDC4D4', 
+    backgroundColor: '#BDC4D4',
     borderColor: '#BDC4D4',
   },
   outlined: {

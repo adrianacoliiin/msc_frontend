@@ -1,6 +1,14 @@
-import { View, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, TextInput, StyleSheet, TouchableOpacity, TextInputProps, ViewStyle } from 'react-native';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+
+interface Props {
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder: string;
+  isPassword?: boolean;
+  style?: ViewStyle;
+}
 
 export default function Rounded_Input({
   value,
@@ -8,8 +16,8 @@ export default function Rounded_Input({
   placeholder,
   isPassword = false,
   style = {},
-}) {
-  const [secure, setSecure] = useState(isPassword);
+}: Props) {
+  const [secure, setSecure] = useState<boolean>(isPassword);
 
   return (
     <View style={[styles.inputContainer, style]}>
@@ -36,14 +44,13 @@ export default function Rounded_Input({
 
 const styles = StyleSheet.create({
   inputContainer: {
-    maxWidth:700,
+    maxWidth: 700,
     width: '100%',
-    height:46,
+    height: 46,
     backgroundColor: '#F3F3F3',
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#A8A8A9',
-
     paddingHorizontal: 16,
     marginBottom: 16,
     flexDirection: 'row',

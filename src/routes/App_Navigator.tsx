@@ -5,18 +5,23 @@ import Login from '../screens/Login';
 import Register from '../screens/Register';
 import Login_with from '../screens/Login_with';
 
-const Stack = createNativeStackNavigator();
+// Tipado explícito de las rutas y sus parámetros
+export type RootStackParamList = {
+  Login: undefined;
+  Login_with: undefined;
+  Register: undefined;
+};
+
+// 💡 Aquí aseguramos el tipo correcto para Stack
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App_Navigator() {
-
-    //ahorita para moverte le cambias en initial route en lo que vemos que pedo
   return (
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={Login} />
         <Stack.Screen name="Login_with" component={Login_with} />
         <Stack.Screen name="Register" component={Register} />
- 
       </Stack.Navigator>
     </NavigationContainer>
   );

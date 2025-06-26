@@ -1,11 +1,17 @@
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
+import { useState } from 'react';
 import Rounded_Input from '../components/botones/Rounded_Input';
 import Rounded_Button from '../components/botones/Rounded_Button';
-import { useState } from 'react';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../routes/App_Navigator';
 
-export default function Login_with({ navigation }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+type Props = {
+  navigation: NativeStackNavigationProp<RootStackParamList, 'Login_with'>;
+};
+
+export default function Login_with({ navigation }: Props) {
+  const [username, setUsername] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
 
   return (
     <View style={styles.container}>
@@ -30,12 +36,12 @@ export default function Login_with({ navigation }) {
       />
 
       <TouchableOpacity onPress={() => console.log('Forgot password')}>
-        <Text style={styles.forgot}>Olvidaste tu contraseña?</Text>
+        <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
 
-      {/* Imagen de doctor, colócala aquí */}
+      {/* Imagen del doctor, cámbiala si es necesario */}
       <Image
-        source={require('../../assets/images/dotor.jpeg')} // 🔁 cámbiala por tu imagen
+        source={require('../../assets/images/dotor.jpeg')}
         style={styles.image}
         resizeMode="contain"
       />

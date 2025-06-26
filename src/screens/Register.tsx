@@ -1,15 +1,21 @@
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useState } from 'react';
 import Rounded_Input from '../components/botones/Rounded_Input';
 import Rounded_Button from '../components/botones/Rounded_Button';
 import { Ionicons } from '@expo/vector-icons';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../routes/App_Navigator';
 
-export default function Register({ navigation }) {
-  const [nombre, setNombre] = useState('');
-  const [apellido, setApellido] = useState('');
-  const [correo, setCorreo] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+type Props = {
+  navigation: NativeStackNavigationProp<RootStackParamList, 'Register'>;
+};
+
+export default function Register({ navigation }: Props) {
+  const [nombre, setNombre] = useState<string>('');
+  const [apellido, setApellido] = useState<string>('');
+  const [correo, setCorreo] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
 
   return (
     <View style={styles.container}>
