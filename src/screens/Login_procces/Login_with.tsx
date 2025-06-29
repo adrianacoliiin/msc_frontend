@@ -1,16 +1,16 @@
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
-import Rounded_Input from '../components/botones/Rounded_Input';
-import Rounded_Button from '../components/botones/Rounded_Button';
+import Rounded_Input from '../../components/botones/Rounded_Input';
+import Rounded_Button from '../../components/botones/Rounded_Button';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../routes/App_Navigator';
+import { RootStackParamList } from '../../routes/App_Navigator';
 
 
 //icons
 import { Ionicons } from '@expo/vector-icons';
 
 //components
-import Back_Row_Title from '../components/nav/Back_Row_Title';
+import Back_Row_Title from '../../components/nav/Back_Row_Title';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login_with'>;
@@ -59,7 +59,7 @@ export default function Login_with({ navigation }: Props) {
 
       {/* Imagen del doctor, cámbiala si es necesario */}
       <Image
-        source={require('../../assets/images/dotor.jpeg')}
+        source={require('../../../assets/images/dotor.jpeg')}
         style={styles.image}
         resizeMode="contain"
       />

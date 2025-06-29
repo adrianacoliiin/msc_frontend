@@ -1,7 +1,7 @@
 import { View, Image, StyleSheet } from 'react-native';
-import Rounded_Button from '../components/botones/Rounded_Button';
+import Rounded_Button from '../../components/botones/Rounded_Button';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../routes/App_Navigator';
+import { RootStackParamList } from '../../routes/App_Navigator';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login'>;
@@ -11,7 +11,7 @@ export default function Login({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/images/Logo.jpeg')}
+        source={require('../../../assets/images/Logo.jpeg')}
         style={styles.logo}
         resizeMode="contain"
       />

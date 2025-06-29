@@ -1,14 +1,14 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { useState } from 'react';
-import Rounded_Input from '../components/botones/Rounded_Input';
-import Rounded_Button from '../components/botones/Rounded_Button';
+import Rounded_Input from '../../components/botones/Rounded_Input';
+import Rounded_Button from '../../components/botones/Rounded_Button';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../routes/App_Navigator';
+import { RootStackParamList } from '../../routes/App_Navigator';
 
 
 //components
-import Back_Row_Title from '../components/nav/Back_Row_Title';
+import Back_Row_Title from '../../components/nav/Back_Row_Title';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Register'>;

@@ -1,9 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import Login from '../screens/Login';
-import Register from '../screens/Register';
-import Login_with from '../screens/Login_with';
+import Login from '../screens/Login_procces/Login';
+import Register from '../screens/Login_procces/Register';
+import Login_with from '../screens/Login_procces/Login_with';
 
 // Tipado explícito de las rutas y sus parámetros
 export type RootStackParamList = {
