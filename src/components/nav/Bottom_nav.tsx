@@ -9,13 +9,20 @@ const icons = [
   { name: 'settings-outline', label: 'Mantenimiento' },
 ];
 
-export default function Bottom_Nav() {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+interface Props{
+     selectedIndex:number;
+    onSelect:(index:number) => void;
+  }
+
+
+
+export default function Bottom_Nav({selectedIndex, onSelect}:Props) {
+
   const [containerWidth, setContainerWidth] = useState(0);
   const translateX = useRef(new Animated.Value(0)).current;
 
   const handlePress = (index: number) => {
-    setSelectedIndex(index);
+    onSelect(index);
     Animated.spring(translateX, {
       toValue: (containerWidth / 4) * index,
       useNativeDriver: true,
