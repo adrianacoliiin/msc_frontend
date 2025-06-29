@@ -1,7 +1,6 @@
-import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated, LayoutChangeEvent } from 'react-native';
 import { useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Dimensions } from 'react-native';
 
 const icons = [
   { name: 'cube-outline', label: 'Monitoreo' },
@@ -10,82 +9,85 @@ const icons = [
   { name: 'settings-outline', label: 'Mantenimiento' },
 ];
 
-const screen_width = Dimensions.get('screen').width;
-const button_movement = ((screen_width*0.9)/4);
-
 export default function Bottom_Nav() {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
   const translateX = useRef(new Animated.Value(0)).current;
 
   const handlePress = (index: number) => {
     setSelectedIndex(index);
     Animated.spring(translateX, {
-      toValue: index * button_movement, 
+      toValue: (containerWidth / 4) * index,
       useNativeDriver: true,
     }).start();
   };
 
+  const onContainerLayout = (event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    setContainerWidth(width);
+  };
+
   return (
+    <View style={styles.wrapper}>
+      <View style={styles.shadowWrapper} onLayout={onContainerLayout}>
+        {containerWidth > 0 && (
+          <Animated.View
+            style={[
+              styles.selector,
+              {
+                transform: [{ translateX }],
+                width: containerWidth*0.9 / 4 , 
+              },
+            ]}
+          />
+        )}
 
-
-            <View style={styles.container}>
-                <Animated.View
-                    style={[
-                    styles.selector,
-                    {transform: [{ translateX }],},
-                    ]}
-                />
-
-                {icons.map((icon, index) => (
-                    <TouchableOpacity
-                    key={icon.name}
-                    style={styles.iconWrapper}
-                    onPress={() => handlePress(index)}
-                    >
-                    <Ionicons
-                        name={icon.name as any}
-                        size={24}
-                        color={selectedIndex === index ? '#2C3E73' : '#000'}
-                    />
-                    </TouchableOpacity>
-                ))}
-                </View>
-
-
+        {icons.map((icon, index) => (
+          <TouchableOpacity
+            key={icon.name}
+            style={styles.iconWrapper}
+            onPress={() => handlePress(index)}
+          >
+            <Ionicons
+              name={icon.name as any}
+              size={24}
+              color={selectedIndex === index ? '#2C3E73' : '#000'}
+            />
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-
-
-    container: {
-    alignSelf:'center',
-    width:'90%',
+  wrapper: {
+    alignItems: 'center',
+    paddingBottom: 10,
+    paddingRight:-6,
+  },
+  shadowWrapper: {
     flexDirection: 'row',
     backgroundColor: '#E3E1E199',
     borderRadius: 999,
-    padding: 6,
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom:10,
-    height:60,
+    height: 60,
+    width: '90%',
+    position: 'relative',
   },
   selector: {
     position: 'absolute',
-    width: 70,
     height: 45,
     borderRadius: 20,
     backgroundColor: 'white',
     zIndex: 0,
-    marginLeft:5,
-
+    marginLeft: 6,
+    top: 6,
   },
   iconWrapper: {
-    width: 70,
-    height: 70,
-    justifyContent: 'center',
+    flex: 1,
     alignItems: 'center',
     zIndex: 1,
-
   },
 });
