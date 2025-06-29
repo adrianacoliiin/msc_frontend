@@ -54,7 +54,6 @@ const styles = StyleSheet.create({
     },
 
     title:{
-        maxWidth:150,
         textAlign:'right',
         fontSize:36,
         color:'#000000',

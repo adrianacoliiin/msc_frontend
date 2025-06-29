@@ -24,6 +24,8 @@ export default function Register({ navigation }: Props) {
     <View style={styles.container}>
       <Back_Row_Title title='Crear una Cuenta' aling='right'/>
 
+      <View style={styles.space_between}></View>
+
       <Rounded_Input
         placeholder="Email:"
         value={email}
@@ -77,4 +79,8 @@ const styles = StyleSheet.create({
     color: '#000000',
     marginBottom: 24,
   },
+
+  space_between:{
+    marginTop:20,
+  }
 });

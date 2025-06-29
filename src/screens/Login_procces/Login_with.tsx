@@ -54,10 +54,10 @@ export default function Login_with({ navigation }: Props) {
       />
 
       <TouchableOpacity onPress={() => console.log('Forgot password')}>
-        <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text>
+        <Text style={styles.forgot} onPress={() => navigation.navigate('Forgot_password')} >¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
 
-      {/* Imagen del doctor, cámbiala si es necesario */}
+
       <Image
         source={require('../../../assets/images/dotor.jpeg')}
         style={styles.image}
