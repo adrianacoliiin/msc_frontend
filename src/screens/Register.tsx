@@ -6,54 +6,58 @@ import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../routes/App_Navigator';
 
+
+//components
+import Back_Row_Title from '../components/nav/Back_Row_Title';
+
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Register'>;
 };
 
 export default function Register({ navigation }: Props) {
-  const [nombre, setNombre] = useState<string>('');
-  const [apellido, setApellido] = useState<string>('');
-  const [correo, setCorreo] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [full_name, setFullName] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Crear una Cuenta</Text>
+      <Back_Row_Title title='Crear una Cuenta' aling='right'/>
 
       <Rounded_Input
-        placeholder="Nombre:"
-        value={nombre}
-        onChangeText={setNombre}
+        placeholder="Email:"
+        value={email}
+        onChangeText={setEmail}
+        iconLeft={<Ionicons name="mail" size={20} color="#757575" />}
       />
       <Rounded_Input
-        placeholder="Apellido:"
-        value={apellido}
-        onChangeText={setApellido}
+        placeholder="Nombre completo"
+        value={full_name}
+        onChangeText={setFullName}
+        iconLeft={<Ionicons name="person" size={20} color="#757575" />}
       />
-      <Rounded_Input
-        placeholder="Correo:"
-        value={correo}
-        onChangeText={setCorreo}
-      />
+
       <Rounded_Input
         placeholder="Contraseña :"
         value={password}
         onChangeText={setPassword}
         isPassword
+        iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
       <Rounded_Input
         placeholder="Confirmar Contraseña :"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         isPassword
+        iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
 
       <Rounded_Button
-        title="Iniciar Sesión"
+        extraStyle={{marginTop:40}}
+        title="Crear cuenta"
         filled
         onPress={() => navigation.navigate('Login_with')}
-        iconRight={<Ionicons name="arrow-forward" size={20} color="white" />}
+
       />
     </View>
   );

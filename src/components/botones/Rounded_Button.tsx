@@ -1,12 +1,16 @@
 import { TouchableOpacity, Text, Animated, StyleSheet, ViewStyle, View } from 'react-native';
 import { useRef } from 'react';
 
+//icons
+import { Ionicons } from '@expo/vector-icons';
+
 interface RoundedButtonProps {
   title: string;
   onPress: () => void;
   filled?: boolean;
   extraStyle?: ViewStyle;
   iconRight?: React.ReactNode;
+  iconLeft?: React.ReactNode;
 }
 
 export default function Rounded_Button({
@@ -15,6 +19,7 @@ export default function Rounded_Button({
   filled = false,
   extraStyle = {},
   iconRight,
+  iconLeft,
 }: RoundedButtonProps) {
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -40,6 +45,7 @@ export default function Rounded_Button({
         onPressOut={handlePressOut}
         style={[styles.button, filled ? styles.filled : styles.outlined]}
       >
+        {iconLeft && <View style={{ marginRight: 8 }}>{iconLeft}</View>}
         <Text style={filled ? styles.filledText : styles.outlinedText}>
           {title}
         </Text>
@@ -66,12 +72,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', // permite ícono + texto
   },
   filled: {
-    backgroundColor: '#BDC4D4',
-    borderColor: '#BDC4D4',
+    backgroundColor: '#203D7F',
+    borderColor: '#203D7F',
   },
   outlined: {
     backgroundColor: 'white',
-    borderColor: '#4874A6',
+    borderColor: '#203D7F',
   },
   filledText: {
     color: 'white',
@@ -79,7 +85,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   outlinedText: {
-    color: '#4874A6',
+    color: '#203D7F',
     fontSize: 16,
     fontWeight: '500',
   },

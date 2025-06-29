@@ -8,6 +8,7 @@ interface Props {
   placeholder: string;
   isPassword?: boolean;
   style?: ViewStyle;
+  iconLeft?:React.ReactNode;
 }
 
 export default function Rounded_Input({
@@ -16,11 +17,13 @@ export default function Rounded_Input({
   placeholder,
   isPassword = false,
   style = {},
+  iconLeft,
 }: Props) {
   const [secure, setSecure] = useState<boolean>(isPassword);
 
   return (
     <View style={[styles.inputContainer, style]}>
+      {iconLeft && <View style={{ marginRight: 8 }}>{iconLeft}</View>}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -50,7 +53,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F3F3',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A8A8A9',
+    borderColor: '#F3F3F3',
     paddingHorizontal: 16,
     marginBottom: 16,
     flexDirection: 'row',

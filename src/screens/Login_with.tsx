@@ -5,34 +5,52 @@ import Rounded_Button from '../components/botones/Rounded_Button';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../routes/App_Navigator';
 
+
+//icons
+import { Ionicons } from '@expo/vector-icons';
+
+//components
+import Back_Row_Title from '../components/nav/Back_Row_Title';
+
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login_with'>;
 };
 
 export default function Login_with({ navigation }: Props) {
-  const [username, setUsername] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bienvenido de vuelta</Text>
+
+      <Back_Row_Title title='Iniciar sesión!'></Back_Row_Title>
+
+      <View style={styles.space_between_buttons}></View>
+      
 
       <Rounded_Input
-        placeholder="Username"
-        value={username}
-        onChangeText={setUsername}
+        placeholder="Email"
+        value={email}
+        onChangeText={setEmail}
+        iconLeft={<Ionicons name="mail" size={20} color="#757575" />}
       />
       <Rounded_Input
         placeholder="Contraseña"
         value={password}
         onChangeText={setPassword}
         isPassword
+                iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
+
+      <View style={styles.space_between_buttons}>
+
+      </View>
 
       <Rounded_Button
         title="Aceptar"
         filled
         onPress={() => console.log('Login')}
+        
       />
 
       <TouchableOpacity onPress={() => console.log('Forgot password')}>
@@ -76,4 +94,8 @@ const styles = StyleSheet.create({
     height: 250,
     marginTop: 30,
   },
+
+  space_between_buttons:{
+    marginTop:20
+  }
 });
