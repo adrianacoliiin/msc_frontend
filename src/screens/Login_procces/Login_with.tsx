@@ -49,7 +49,7 @@ export default function Login_with({ navigation }: Props) {
       <Rounded_Button
         title="Aceptar"
         filled
-        onPress={() => console.log('Login')}
+        onPress={() => navigation.navigate('Monitoring')}
         
       />
 

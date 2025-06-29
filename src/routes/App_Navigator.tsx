@@ -5,6 +5,7 @@ import Login from '../screens/Login_procces/Login';
 import Register from '../screens/Login_procces/Register';
 import Login_with from '../screens/Login_procces/Login_with';
 import Forgot_password from '../screens/Login_procces/Forgot_password';
+import Monitoring from '../screens/Monitoring';
 
 // Tipado explícito de las rutas y sus parámetros
 export type RootStackParamList = {
@@ -12,6 +13,7 @@ export type RootStackParamList = {
   Login_with: undefined;
   Register: undefined;
   Forgot_password: undefined;
+  Monitoreo: undefined;
 };
 
 // 💡 Aquí aseguramos el tipo correcto para Stack
@@ -25,6 +27,8 @@ export default function App_Navigator() {
         <Stack.Screen name="Login_with" component={Login_with} />
         <Stack.Screen name="Register" component={Register} />
         <Stack.Screen name="Forgot_password" component={Forgot_password} />
+        <Stack.Screen name="Monitoring" component={Monitoring} />
+        
       </Stack.Navigator>
     </NavigationContainer>
   );
