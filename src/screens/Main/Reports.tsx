@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 export default function Monitoring() {
   return (
     <View style={styles.container}>
+        <Text style={styles.text}>Reports</Text>
       <Text style={styles.text}>Adri no se baña</Text>
     </View>
   );
