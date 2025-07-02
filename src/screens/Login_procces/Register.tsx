@@ -1,13 +1,21 @@
-import { View, Text, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
 import { useState } from 'react';
-import Rounded_Input from '../../components/botones/Rounded_Input';
-import Rounded_Button from '../../components/botones/Rounded_Button';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../routes/App_Navigator';
 
-
-//components
+// Components
+import Web_input from '../../components/botones/Web_input';
+import Web_Button from '../../components/botones/Web_button';
+import Google_Button from '../../components/botones/Google_button';
+import Rounded_Input from '../../components/botones/Rounded_Input';
+import Rounded_Button from '../../components/botones/Rounded_Button';
 import Back_Row_Title from '../../components/nav/Back_Row_Title';
 
 type Props = {
@@ -15,19 +23,88 @@ type Props = {
 };
 
 export default function Register({ navigation }: Props) {
-  const [email, setEmail] = useState<string>('');
-  const [full_name, setFullName] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
-  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [full_name, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const { width } = useWindowDimensions();
+  const isWeb = width > 800;
 
+  // Acomodo en WEB 0____________________________________________________________0
+  if (isWeb) {
+    return (
+      <View style={webStyles.container}>
+        {/* Right Panel (Formulario) */}
+        <View style={webStyles.leftPanel}>
+          <Text style={webStyles.title}>Empiece ahora!</Text>
+
+          <Text style={webStyles.label}>Nombre</Text>
+          <Web_input
+            placeholder="Ingresar nombre"
+            value={full_name}
+            onChangeText={setFullName}
+
+          />
+
+          <Text style={webStyles.label}>Email</Text>
+          <Web_input
+            placeholder="Ingresar email"
+            value={email}
+            onChangeText={setEmail}
+
+          />
+
+          <Text style={webStyles.label}>Contraseña</Text>
+          <Web_input
+            placeholder="Ingresar contraseña"
+            value={password}
+            onChangeText={setPassword}
+            isPassword
+  
+          />
+
+          <Text style={webStyles.label}>Confirmar contraseña</Text>
+          <Web_input
+            placeholder="Confirmar contraseña"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            isPassword
+
+          />
+
+
+          <Web_Button
+            title="Registrarse"
+            onPress={() => navigation.navigate('Login_with')}
+          />
+
+          <Google_Button onPress={() => console.log('Sign in with Google')} />
+        </View>
+
+        {/* Left Panel (Bienvenida) */}
+        <View style={webStyles.rightPanel}>
+          <Text style={webStyles.welcomeTitle}>¡Bienvenido de nuevo!</Text>
+          <Text style={webStyles.subtitle}>¿Ya tienes una cuenta?</Text>
+          <TouchableOpacity
+            style={webStyles.loginButton}
+            onPress={() => navigation.navigate('Login_with')}
+          >
+            <Text style={webStyles.loginText}>Iniciar sesión</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+
+  // Acomodo en Movil 0____________________________________________________________0
   return (
-    <View style={styles.container}>
-      <Back_Row_Title title='Crear una Cuenta' aling='right'/>
+    <View style={mobileStyles.container}>
+      <Back_Row_Title title="Crear una Cuenta" aling="right" />
 
-      <View style={styles.space_between}></View>
-
+      <View style={mobileStyles.space_between} />
       <Rounded_Input
-        placeholder="Email:"
+        placeholder="Email"
         value={email}
         onChangeText={setEmail}
         iconLeft={<Ionicons name="mail" size={20} color="#757575" />}
@@ -38,34 +115,94 @@ export default function Register({ navigation }: Props) {
         onChangeText={setFullName}
         iconLeft={<Ionicons name="person" size={20} color="#757575" />}
       />
-
       <Rounded_Input
-        placeholder="Contraseña :"
+        placeholder="Contraseña"
         value={password}
         onChangeText={setPassword}
         isPassword
         iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
       <Rounded_Input
-        placeholder="Confirmar Contraseña :"
+        placeholder="Confirmar Contraseña"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         isPassword
         iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
-
       <Rounded_Button
-        extraStyle={{marginTop:40}}
+        extraStyle={{ marginTop: 40 }}
         title="Crear cuenta"
         filled
         onPress={() => navigation.navigate('Login_with')}
-
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+// Styles for Web 0_0_________________________________________________________________________
+const webStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  leftPanel: {
+    flex: 1,
+    padding: 50,
+    justifyContent: 'center',
+  },
+  rightPanel: {
+    flex: 1,
+    backgroundColor: '#1E3A8A',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderTopLeftRadius: 100,
+    borderBottomLeftRadius: 100,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 6,
+    marginTop: 12,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    marginBottom: 20,
+    fontSize: 12,
+    color: '#1E3A8A',
+    textDecorationLine: 'underline',
+  },
+  welcomeTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: '#fff',
+    fontSize: 16,
+    marginBottom: 20,
+  },
+  loginButton: {
+    borderWidth: 2,
+    borderColor: '#fff',
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    borderRadius: 12,
+  },
+  loginText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+});
+
+// Styles for Mobile 0-0__________________________________________________________________________
+const mobileStyles = StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: 80,
@@ -73,14 +210,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     alignItems: 'center',
   },
-  title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#000000',
-    marginBottom: 24,
+  space_between: {
+    marginTop: 20,
   },
-
-  space_between:{
-    marginTop:20,
-  }
 });

@@ -1,33 +1,98 @@
-import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
 import { useState } from 'react';
-import Rounded_Input from '../../components/botones/Rounded_Input';
-import Rounded_Button from '../../components/botones/Rounded_Button';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../routes/App_Navigator';
 
-
-//icons
-import { Ionicons } from '@expo/vector-icons';
-
-//components
+// Componentes
+import Rounded_Input from '../../components/botones/Rounded_Input';
+import Rounded_Button from '../../components/botones/Rounded_Button';
 import Back_Row_Title from '../../components/nav/Back_Row_Title';
+import Web_input from '../../components/botones/Web_input';
+import Web_Button from '../../components/botones/Web_button';
+import Google_Button from '../../components/botones/Google_button';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login_with'>;
 };
 
 export default function Login_with({ navigation }: Props) {
-  const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { width } = useWindowDimensions();
+  const isWeb = width > 800;
 
+  if (isWeb) {
+    return (
+      <View style={webStyles.container}>
+        {/* Lado izquierdo */}
+        <View style={webStyles.leftPanel}>
+          <Text style={webStyles.welcomeTitle}>¡Hola, bienvenido!</Text>
+          <Text style={webStyles.subtitle}>¿No tienes una cuenta?</Text>
+          <TouchableOpacity
+            style={webStyles.registerButton}
+            onPress={() => navigation.navigate('Register')}
+          >
+            <Text style={webStyles.registerText}>Regístrate</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Lado derecho */}
+        <View style={webStyles.rightPanel}>
+          <Text style={webStyles.loginTitle}>Welcome back!</Text>
+          <Text style={webStyles.loginSubtitle}>
+            Introduzca sus credenciales para acceder a su cuenta.
+          </Text>
+
+          <Text style={webStyles.label}>Email</Text>
+          <Web_input
+            placeholder="Ingresa email:"
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          <View style={webStyles.passwordRow}>
+            <Text style={webStyles.label}>Contraseña</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Forgot_password')}>
+              <Text style={webStyles.forgot}>¿Olvidaste tu contraseña?</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Web_input
+            placeholder="Ingresa contraseña:"
+            value={password}
+            onChangeText={setPassword}
+            isPassword
+          />
+
+          <View style={webStyles.checkboxRow}>
+            <Ionicons name="square-outline" size={16} color="black" />
+            <Text style={{ marginLeft: 4, fontSize: 12 }}>Recuérdame</Text>
+          </View>
+
+          <Web_Button
+            title="Iniciar sesión"
+            onPress={() => navigation.navigate('Home')}
+          />
+
+          <Google_Button onPress={() => console.log('Sign in with Google')} />
+        </View>
+      </View>
+    );
+  }
+
+  // Estructura móvil
   return (
-    <View style={styles.container}>
-
-      <Back_Row_Title title='Iniciar sesión!'></Back_Row_Title>
-
-      <View style={styles.space_between_buttons}></View>
-      
-
+    <View style={mobileStyles.container}>
+      <Back_Row_Title title="Iniciar sesión!" />
+      <View style={mobileStyles.space_between_buttons} />
       <Rounded_Input
         placeholder="Email"
         value={email}
@@ -39,50 +104,109 @@ export default function Login_with({ navigation }: Props) {
         value={password}
         onChangeText={setPassword}
         isPassword
-                iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
+        iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
-
-      <View style={styles.space_between_buttons}>
-
-      </View>
-
+      <View style={mobileStyles.space_between_buttons} />
       <Rounded_Button
         title="Aceptar"
         filled
         onPress={() => navigation.navigate('Home')}
-        
       />
-
-      <TouchableOpacity onPress={() => console.log('Forgot password')}>
-        <Text style={styles.forgot} onPress={() => navigation.navigate('Forgot_password')} >¿Olvidaste tu contraseña?</Text>
+      <TouchableOpacity onPress={() => navigation.navigate('Forgot_password')}>
+        <Text style={mobileStyles.forgot}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
-
-
       <Image
         source={require('../../../assets/images/dotor.jpeg')}
-        style={styles.image}
+        style={mobileStyles.image}
         resizeMode="contain"
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+// Web styles
+const webStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  leftPanel: {
+    flex: 1,
+    backgroundColor: '#1E3A8A',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderTopRightRadius: 100,
+    borderBottomRightRadius: 100,
+  },
+  welcomeTitle: {
+    fontSize: 32,
+    color: '#fff',
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  subtitle: {
+    color: '#fff',
+    fontSize: 16,
+    marginBottom: 20,
+  },
+  registerButton: {
+    borderWidth: 2,
+    borderColor: '#fff',
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    borderRadius: 12,
+  },
+  registerText: {
+    color: '#fff',
+    fontSize: 16,
+  },
+  rightPanel: {
+    flex: 1,
+    padding: 50,
+    justifyContent: 'center',
+  },
+  loginTitle: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    marginBottom: 10,
+    color: '#000',
+  },
+  loginSubtitle: {
+    fontSize: 14,
+    color: '#444',
+    marginBottom: 30,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 6,
+    marginTop: 12,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  forgot: {
+    fontSize: 12,
+    color: '#1E3A8A',
+    textDecorationLine: 'underline',
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 12,
+  },
+});
+
+// Mobile styles
+const mobileStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 80,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1E3A8A',
-    marginBottom: 24,
-    textShadowColor: '#ccc',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 1,
   },
   forgot: {
     color: '#3B82F6',
@@ -94,8 +218,7 @@ const styles = StyleSheet.create({
     height: 250,
     marginTop: 30,
   },
-
-  space_between_buttons:{
-    marginTop:20
-  }
+  space_between_buttons: {
+    marginTop: 20,
+  },
 });
