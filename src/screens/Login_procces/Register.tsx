@@ -72,26 +72,38 @@ export default function Register({ navigation }: Props) {
 
           />
 
+          <View style={{marginTop:40}}></View>
+
 
           <Web_Button
             title="Registrarse"
             onPress={() => navigation.navigate('Login_with')}
+
           />
 
           <Google_Button onPress={() => console.log('Sign in with Google')} />
         </View>
 
-        {/* Left Panel (Bienvenida) */}
+
         <View style={webStyles.rightPanel}>
           <Text style={webStyles.welcomeTitle}>¡Bienvenido de nuevo!</Text>
           <Text style={webStyles.subtitle}>¿Ya tienes una cuenta?</Text>
-          <TouchableOpacity
-            style={webStyles.loginButton}
+
+
+          <Web_Button
+            title="Iniciar Sesion"
             onPress={() => navigation.navigate('Login_with')}
-          >
-            <Text style={webStyles.loginText}>Iniciar sesión</Text>
-          </TouchableOpacity>
+            style={{backgroundColor:"#203D7F", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
+
+          />
+
+
+
+
         </View>
+
+
+
       </View>
     );
   }
@@ -152,7 +164,7 @@ const webStyles = StyleSheet.create({
   },
   rightPanel: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#203D7F',
     justifyContent: 'center',
     alignItems: 'center',
     borderTopLeftRadius: 100,

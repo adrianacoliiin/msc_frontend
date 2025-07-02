@@ -32,16 +32,22 @@ export default function Login_with({ navigation }: Props) {
   if (isWeb) {
     return (
       <View style={webStyles.container}>
-        {/* Lado izquierdo */}
+
+
         <View style={webStyles.leftPanel}>
+
+
           <Text style={webStyles.welcomeTitle}>¡Hola, bienvenido!</Text>
           <Text style={webStyles.subtitle}>¿No tienes una cuenta?</Text>
-          <TouchableOpacity
-            style={webStyles.registerButton}
-            onPress={() => navigation.navigate('Register')}
-          >
-            <Text style={webStyles.registerText}>Regístrate</Text>
-          </TouchableOpacity>
+
+
+            <Web_Button
+              title="Registarte"
+              onPress={() => navigation.navigate('Register')}
+              style={{backgroundColor:"#203D7F", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
+            />
+
+
         </View>
 
         {/* Lado derecho */}
@@ -132,7 +138,7 @@ const webStyles = StyleSheet.create({
   },
   leftPanel: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#203D7F',
     justifyContent: 'center',
     alignItems: 'center',
     borderTopRightRadius: 100,

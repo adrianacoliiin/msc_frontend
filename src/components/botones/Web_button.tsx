@@ -1,6 +1,11 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, GestureResponderEvent, ViewStyle } from 'react-native';
 
+
+
+//Que rollo adri, por si tienes duda este boton es el azul de web
+
+
 interface Props {
   title: string;
   onPress: (event: GestureResponderEvent) => void;
@@ -17,7 +22,7 @@ export default function Web_Button({ title, onPress, style }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#203D7F',
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',

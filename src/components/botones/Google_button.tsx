@@ -8,15 +8,23 @@ interface Props {
 }
 
 export default function Google_Button({ onPress, style }: Props) {
+
+
   return (
     <TouchableOpacity style={[styles.button, style]} onPress={onPress}>
+
       <Ionicons name="logo-google" size={18} color="#000" />
       <Text style={styles.text}>Sign in with Google</Text>
+
     </TouchableOpacity>
   );
+
+
 }
 
 const styles = StyleSheet.create({
+
+  
   button: {
     flexDirection: 'row',
     alignItems: 'center',
