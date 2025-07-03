@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-export default function Devices() {
+const Devices = () => {
   const [searchText, setSearchText] = useState('');
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
@@ -79,7 +79,8 @@ export default function Devices() {
     setDeviceName('');
     setDescription('');
     setNewRoomName('');
-  });
+  })};
+
 
   const handleEditarDispositivo = () => {
     console.log('Editar dispositivo');
@@ -286,4 +287,5 @@ const styles = StyleSheet.create({
     color: '#666',
   },
 }); 
-};
+
+export default Devices;
