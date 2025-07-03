@@ -18,7 +18,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// Breakpoint para considerar pantalla grande
+const TABLET_BREAKPOINT = 768;
+const isTablet = SCREEN_WIDTH >= TABLET_BREAKPOINT;
 
 interface MaintenanceItem {
   id: string;
@@ -32,7 +36,7 @@ interface MaintenanceItem {
   attachments: boolean;
 }
 
-const Maintenance = () => {
+export default function Maintenance() {
   const [selectedDate, setSelectedDate] = useState(24);
   const [selectedMonth] = useState('Junio 2025');
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -48,6 +52,10 @@ const Maintenance = () => {
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
   const showModal = () => {
+    if (isTablet) {
+      // En tablets, el formulario ya está visible, no necesitamos modal
+      return;
+    }
     setIsModalVisible(true);
     Animated.timing(slideAnim, {
       toValue: 0,
@@ -57,6 +65,19 @@ const Maintenance = () => {
   };
 
   const hideModal = () => {
+    if (isTablet) {
+      // En tablets, solo limpiamos el formulario
+      setFormData({
+        date: '',
+        person: '',
+        location: '',
+        device: '',
+        approval: '',
+      });
+      setAttachedImages([]);
+      return;
+    }
+    
     Animated.timing(slideAnim, {
       toValue: SCREEN_HEIGHT,
       duration: 300,
@@ -75,13 +96,11 @@ const Maintenance = () => {
   };
 
   const handleAddMaintenance = () => {
-    // Aquí puedes agregar la lógica para guardar el mantenimiento
     console.log('Nuevo mantenimiento:', formData);
     console.log('Imágenes adjuntas:', attachedImages);
     hideModal();
   };
 
-  // Función para mostrar opciones de cámara/galería
   const showImagePicker = () => {
     Alert.alert(
       'Seleccionar imagen',
@@ -103,7 +122,6 @@ const Maintenance = () => {
     );
   };
 
-  // Función para abrir la cámara
   const openCamera = async () => {
     try {
       const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
@@ -128,7 +146,6 @@ const Maintenance = () => {
     }
   };
 
-  // Función para abrir la galería
   const openGallery = async () => {
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -153,13 +170,11 @@ const Maintenance = () => {
     }
   };
 
-  // Función para eliminar una imagen
   const removeImage = (index) => {
     const newImages = attachedImages.filter((_, i) => i !== index);
     setAttachedImages(newImages);
   };
 
-  // PanResponder para detectar gestos de deslizamiento hacia abajo
   const panResponder = PanResponder.create({
     onMoveShouldSetPanResponder: (evt, gestureState) => {
       return gestureState.dy > 0 && gestureState.vy > 0.5;
@@ -181,7 +196,6 @@ const Maintenance = () => {
     },
   });
 
-  // Datos de ejemplo para las revisiones
   const maintenanceItems: MaintenanceItem[] = [
     {
       id: '1',
@@ -207,7 +221,6 @@ const Maintenance = () => {
     },
   ];
 
-  // Generar días del calendario
   const generateCalendarDays = () => {
     const days = [];
     const dayNames = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -224,6 +237,232 @@ const Maintenance = () => {
 
   const calendarDays = generateCalendarDays();
 
+  // Componente del formulario que se reutiliza
+  const FormContent = ({ isInModal = false }) => (
+    <ScrollView 
+      style={[styles.modalContent, isInModal && styles.modalContentInModal]} 
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Fecha */}
+      <View style={styles.inputContainer}>
+        <View style={styles.inputIcon}>
+          <Ionicons name="calendar-outline" size={20} color="#666" />
+        </View>
+        <TextInput
+          style={styles.textInput}
+          placeholder="Fecha DD/MM/AAAA"
+          placeholderTextColor="#999"
+          value={formData.date}
+          onChangeText={(text) => setFormData({ ...formData, date: text })}
+        />
+      </View>
+
+      {/* Persona a cargo */}
+      <View style={styles.inputContainer}>
+        <View style={styles.inputIcon}>
+          <Ionicons name="person-outline" size={20} color="#666" />
+        </View>
+        <TextInput
+          style={styles.textInput}
+          placeholder="Persona a cargo:"
+          placeholderTextColor="#999"
+          value={formData.person}
+          onChangeText={(text) => setFormData({ ...formData, person: text })}
+        />
+      </View>
+
+      {/* Ubicación */}
+      <View style={styles.inputContainer}>
+        <View style={styles.inputIcon}>
+          <Ionicons name="location-outline" size={20} color="#666" />
+        </View>
+        <TextInput
+          style={styles.textInput}
+          placeholder="Ubicación"
+          placeholderTextColor="#999"
+          value={formData.location}
+          onChangeText={(text) => setFormData({ ...formData, location: text })}
+        />
+      </View>
+
+      {/* Dispositivo */}
+      <View style={styles.inputContainer}>
+        <View style={styles.inputIcon}>
+          <Ionicons name="desktop-outline" size={20} color="#666" />
+        </View>
+        <TextInput
+          style={styles.textInput}
+          placeholder="Dispositivo"
+          placeholderTextColor="#999"
+          value={formData.device}
+          onChangeText={(text) => setFormData({ ...formData, device: text })}
+        />
+      </View>
+
+      {/* Adjuntar aprobación */}
+      <TouchableOpacity style={styles.inputContainer} onPress={showImagePicker}>
+        <View style={styles.inputIcon}>
+          <Ionicons name="cloud-upload-outline" size={20} color="#666" />
+        </View>
+        <Text style={styles.uploadText}>Adjuntar aprobación</Text>
+        <View style={styles.imageCounter}>
+          {attachedImages.length > 0 && (
+            <Text style={styles.imageCounterText}>{attachedImages.length}</Text>
+          )}
+        </View>
+      </TouchableOpacity>
+
+      {/* Mostrar imágenes adjuntas */}
+      {attachedImages.length > 0 && (
+        <View style={styles.attachedImagesContainer}>
+          <Text style={styles.attachedImagesTitle}>Imágenes adjuntas:</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesScrollView}>
+            {attachedImages.map((image, index) => (
+              <View key={index} style={styles.imageContainer}>
+                <Image source={{ uri: image.uri }} style={styles.attachedImage} />
+                <TouchableOpacity
+                  style={styles.removeImageButton}
+                  onPress={() => removeImage(index)}
+                >
+                  <Ionicons name="close-circle" size={24} color="#ff4444" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Botón Agregar */}
+      <TouchableOpacity style={styles.addButton} onPress={handleAddMaintenance}>
+        <Text style={styles.addButtonText}>Agregar</Text>
+      </TouchableOpacity>
+    </ScrollView>
+  );
+
+  if (isTablet) {
+    // Layout para tablet - Vista en grid
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Mantenimiento</Text>
+        </View>
+
+        <View style={styles.tabletContainer}>
+          {/* Columna izquierda - Lista de mantenimientos */}
+          <View style={styles.leftColumn}>
+            <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+              {/* Fecha y calendario */}
+              <View style={styles.dateSection}>
+                <View style={styles.dateHeader}>
+                  <View style={styles.dateInfo}>
+                    <Text style={styles.dayNumber}>24</Text>
+                    <View style={styles.dateDetails}>
+                      <Text style={styles.dayText}>Jueves</Text>
+                      <Text style={styles.monthText}>{selectedMonth}</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity style={styles.todayButton}>
+                    <Text style={styles.todayButtonText}>Hoy</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Mini calendario */}
+                <View style={styles.miniCalendar}>
+                  {calendarDays.map((day, index) => (
+                    <View key={index} style={styles.calendarDay}>
+                      <Text style={styles.calendarDayName}>{day.dayName}</Text>
+                      <TouchableOpacity
+                        style={[
+                          styles.calendarDayNumber,
+                          day.dayNumber === selectedDate && styles.selectedDayNumber,
+                        ]}
+                        onPress={() => setSelectedDate(day.dayNumber)}
+                      >
+                        <Text
+                          style={[
+                            styles.calendarDayNumberText,
+                            day.dayNumber === selectedDate && styles.selectedDayNumberText,
+                          ]}
+                        >
+                          {day.dayNumber}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
+              {/* Encabezado de tabla */}
+              <View style={styles.tableHeader}>
+                <Text style={styles.tableHeaderText}>Time</Text>
+                <Text style={styles.tableHeaderText}>Course</Text>
+                <Ionicons name="options-outline" size={20} color="#666" />
+              </View>
+
+              {/* Lista de mantenimientos */}
+              <View style={styles.maintenanceList}>
+                {maintenanceItems.map((item) => (
+                  <View key={item.id} style={styles.maintenanceRow}>
+                    <View style={styles.timeColumn}>
+                      <Text style={styles.startTime}>{item.startTime}</Text>
+                      <Text style={styles.endTime}>{item.endTime}</Text>
+                    </View>
+                    
+                    <View style={styles.maintenanceCard}>
+                      <View style={styles.cardHeader}>
+                        <Text style={styles.maintenanceTitle}>{item.title}</Text>
+                        <TouchableOpacity>
+                          <Ionicons name="ellipsis-vertical" size={20} color="#666" />
+                        </TouchableOpacity>
+                      </View>
+                      
+                      <Text style={styles.responsibleText}>
+                        A cargo: {item.responsible}
+                      </Text>
+                      
+                      <View style={styles.infoRow}>
+                        <Ionicons name="location-outline" size={16} color="#666" />
+                        <Text style={styles.infoText}>
+                          {item.location} | {item.device}
+                        </Text>
+                      </View>
+                      
+                      <View style={styles.infoRow}>
+                        <Ionicons name="person-outline" size={16} color="#666" />
+                        <Text style={styles.infoText}>
+                          Aprobado por: {item.approved}
+                        </Text>
+                      </View>
+                      
+                      {item.attachments && (
+                        <View style={styles.infoRow}>
+                          <Ionicons name="attach-outline" size={16} color="#666" />
+                          <Text style={styles.infoText}>Adjuntos</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+
+          {/* Columna derecha - Formulario */}
+          <View style={styles.rightColumn}>
+            <View style={styles.formCard}>
+              <Text style={styles.formTitle}>Agregar Revisión</Text>
+              <FormContent isInModal={false} />
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Layout para móvil - Vista original
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
@@ -364,101 +603,7 @@ const Maintenance = () => {
             </View>
 
             {/* Contenido del formulario */}
-            <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
-              {/* Fecha */}
-              <View style={styles.inputContainer}>
-                <View style={styles.inputIcon}>
-                  <Ionicons name="calendar-outline" size={20} color="#666" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Fecha DD/MM/AAAA"
-                  placeholderTextColor="#999"
-                  value={formData.date}
-                  onChangeText={(text) => setFormData({ ...formData, date: text })}
-                />
-              </View>
-
-              {/* Persona a cargo */}
-              <View style={styles.inputContainer}>
-                <View style={styles.inputIcon}>
-                  <Ionicons name="person-outline" size={20} color="#666" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Persona a cargo:"
-                  placeholderTextColor="#999"
-                  value={formData.person}
-                  onChangeText={(text) => setFormData({ ...formData, person: text })}
-                />
-              </View>
-
-              {/* Ubicación */}
-              <View style={styles.inputContainer}>
-                <View style={styles.inputIcon}>
-                  <Ionicons name="location-outline" size={20} color="#666" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Ubicación"
-                  placeholderTextColor="#999"
-                  value={formData.location}
-                  onChangeText={(text) => setFormData({ ...formData, location: text })}
-                />
-              </View>
-
-              {/* Dispositivo */}
-              <View style={styles.inputContainer}>
-                <View style={styles.inputIcon}>
-                  <Ionicons name="desktop-outline" size={20} color="#666" />
-                </View>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Dispositivo"
-                  placeholderTextColor="#999"
-                  value={formData.device}
-                  onChangeText={(text) => setFormData({ ...formData, device: text })}
-                />
-              </View>
-
-              {/* Adjuntar aprobación */}
-              <TouchableOpacity style={styles.inputContainer} onPress={showImagePicker}>
-                <View style={styles.inputIcon}>
-                  <Ionicons name="cloud-upload-outline" size={20} color="#666" />
-                </View>
-                <Text style={styles.uploadText}>Adjuntar aprobación</Text>
-                <View style={styles.imageCounter}>
-                  {attachedImages.length > 0 && (
-                    <Text style={styles.imageCounterText}>{attachedImages.length}</Text>
-                  )}
-                </View>
-              </TouchableOpacity>
-
-              {/* Mostrar imágenes adjuntas */}
-              {attachedImages.length > 0 && (
-                <View style={styles.attachedImagesContainer}>
-                  <Text style={styles.attachedImagesTitle}>Imágenes adjuntas:</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesScrollView}>
-                    {attachedImages.map((image, index) => (
-                      <View key={index} style={styles.imageContainer}>
-                        <Image source={{ uri: image.uri }} style={styles.attachedImage} />
-                        <TouchableOpacity
-                          style={styles.removeImageButton}
-                          onPress={() => removeImage(index)}
-                        >
-                          <Ionicons name="close-circle" size={24} color="#ff4444" />
-                        </TouchableOpacity>
-                      </View>
-                    ))}
-                  </ScrollView>
-                </View>
-              )}
-
-              {/* Botón Agregar */}
-              <TouchableOpacity style={styles.addButton} onPress={handleAddMaintenance}>
-                <Text style={styles.addButtonText}>Agregar</Text>
-              </TouchableOpacity>
-            </ScrollView>
+            <FormContent isInModal={true} />
           </Animated.View>
         </View>
       </Modal>
@@ -483,9 +628,59 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#212529',
   },
+  
+  // Estilos para tablet
+  tabletContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    padding: 20,
+    gap: 20,
+  },
+  leftColumn: {
+    flex: 2,
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  rightColumn: {
+    flex: 1,
+    minWidth: 350,
+    maxWidth: 400,
+  },
+  formCard: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+    height: '100%',
+  },
+  formTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#212529',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  
+  // Estilos originales
   content: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: isTablet ? 0 : 20,
   },
   dateSection: {
     marginVertical: 20,
@@ -575,7 +770,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   maintenanceList: {
-    marginBottom: 100,
+    marginBottom: isTablet ? 20 : 100,
   },
   maintenanceRow: {
     flexDirection: 'row',
@@ -583,7 +778,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   maintenanceCard: {
-    backgroundColor: 'white',
+    backgroundColor: isTablet ? '#f8f9fa' : 'white',
     borderRadius: 12,
     padding: 16,
     flex: 1,
@@ -592,9 +787,9 @@ const styles = StyleSheet.create({
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.1,
+    shadowOpacity: isTablet ? 0.05 : 0.1,
     shadowRadius: 3.84,
-    elevation: 5,
+    elevation: isTablet ? 2 : 5,
   },
   timeColumn: {
     width: 70,
@@ -612,9 +807,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#6c757d',
     marginTop: 2,
-  },
-  detailsColumn: {
-    flex: 1,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -661,6 +853,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4.65,
     elevation: 8,
   },
+  
   // Estilos del Modal
   modalOverlay: {
     flex: 1,
@@ -672,7 +865,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     minHeight: SCREEN_HEIGHT * 0.8,
-    paddingBottom: 34, // Safe area bottom
+    paddingBottom: 34,
   },
   modalHandle: {
     width: 40,
@@ -710,6 +903,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 24,
   },
+  modalContentInModal: {
+    paddingHorizontal: 20,
+  },
+  
+  // Estilos del formulario
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -718,6 +916,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 16,
     paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
   },
   inputIcon: {
     marginRight: 12,
@@ -726,31 +926,18 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: '#212529',
+    paddingVertical: 0, // Para evitar padding extra en Android
   },
   uploadText: {
     flex: 1,
     fontSize: 16,
-    color: '#666',
+    color: '#6c757d',
   },
-  addButton: {
-    backgroundColor: '#1a365d',
-    borderRadius: 12,
-    paddingVertical: 16,
-    marginTop: 32,
-    marginBottom: 20,
-  },
-  addButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  // Estilos para las imágenes
   imageCounter: {
-    backgroundColor: '#007AFF',
-    borderRadius: 12,
-    minWidth: 24,
+    width: 24,
     height: 24,
+    borderRadius: 12,
+    backgroundColor: '#007AFF',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
@@ -760,8 +947,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
   },
+  
+  // Estilos para imágenes adjuntas
   attachedImagesContainer: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   attachedImagesTitle: {
     fontSize: 16,
@@ -780,7 +969,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 8,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#f8f9fa',
   },
   removeImageButton: {
     position: 'absolute',
@@ -793,10 +982,124 @@ const styles = StyleSheet.create({
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 5,
   },
+  
+  // Botón de agregar
+  addButton: {
+    backgroundColor: '#1a365d',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    marginTop: 20,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  addButtonText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  
+  // Estados de input focus
+  inputContainerFocused: {
+    borderColor: '#007AFF',
+    backgroundColor: '#f8f9fa',
+  },
+  
+  // Estilos adicionales para mejor UX
+  disabledInput: {
+    opacity: 0.6,
+  },
+  errorInput: {
+    borderColor: '#dc3545',
+    backgroundColor: '#fff5f5',
+  },
+  errorText: {
+    color: '#dc3545',
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 16,
+  },
+  
+  // Estilos para estado vacío
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  emptyStateText: {
+    fontSize: 16,
+    color: '#6c757d',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  
+  // Estilos para loading
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 16,
+    color: '#6c757d',
+    marginTop: 12,
+  },
+  
+  // Estilos para badges y chips
+  badge: {
+    backgroundColor: '#e7f3ff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    marginLeft: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#007AFF',
+    fontWeight: '600',
+  },
+  
+  // Estilos para dividers
+  divider: {
+    height: 1,
+    backgroundColor: '#e9ecef',
+    marginVertical: 12,
+  },
+  
+  // Estilos para tooltips o hints
+  hintText: {
+    fontSize: 12,
+    color: '#6c757d',
+    marginTop: 4,
+    marginLeft: 16,
+    fontStyle: 'italic',
+  },
+  
+  // Estilos para animaciones
+  fadeIn: {
+    opacity: 1,
+  },
+  fadeOut: {
+    opacity: 0,
+  },
+  
+  // Estilos responsivos adicionales
+  mobileOnly: {
+    display: isTablet ? 'none' : 'flex',
+  },
+  tabletOnly: {
+    display: isTablet ? 'flex' : 'none',
+  },
 });
-
-export default Maintenance;
