@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     },
 
     text_input:{ 
-        fontSize: 10,
+        fontSize: 15,
         color:'#000000',
         fontStyle: "normal",
         padding: 12,

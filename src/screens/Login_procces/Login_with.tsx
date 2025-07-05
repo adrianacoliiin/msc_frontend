@@ -19,6 +19,10 @@ import Web_input from '../../components/botones/Web_input';
 import Web_Button from '../../components/botones/Web_button';
 import Google_Button from '../../components/botones/Google_button';
 
+
+import { API_URL } from '@env';
+
+
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Login_with'>;
 };
@@ -28,6 +32,51 @@ export default function Login_with({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const { width } = useWindowDimensions();
   const isWeb = width > 800;
+
+  //Funcion de login
+
+  const handle_Login = async () =>{
+
+    if(!email || !password){
+      alert('Ingresa email y contraseña')
+      return;
+    }
+    try{
+
+
+      const response = await fetch(`${API_URL}/auth/login`,{
+
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json'
+        },
+
+        body: JSON.stringify({
+          email,password
+        })
+      })
+
+
+      const data = await response.json();
+      
+
+      if(response.ok) {
+        console.log('Login exitoso', data);
+        alert('Iniciaste sesión');
+        navigation.navigate('Home');
+      }else{
+        console.error('Error al iniciar sesion', data);
+        alert(data.message || "Hubo un error");
+      }
+    
+    
+    }catch(error){
+
+      console.error('Hubo un error con el server', error);
+      alert('Error con el servidor')
+
+    }
+  }
 
   if (isWeb) {
     return (
@@ -85,7 +134,7 @@ export default function Login_with({ navigation }: Props) {
 
           <Web_Button
             title="Iniciar sesión"
-            onPress={() => navigation.navigate('Home')}
+            onPress={handle_Login}
           />
 
           <Google_Button onPress={() => console.log('Sign in with Google')} />
@@ -116,7 +165,7 @@ export default function Login_with({ navigation }: Props) {
       <Rounded_Button
         title="Aceptar"
         filled
-        onPress={() => navigation.navigate('Home')}
+        onPress={handle_Login}
       />
       <TouchableOpacity onPress={() => navigation.navigate('Forgot_password')}>
         <Text style={mobileStyles.forgot}>¿Olvidaste tu contraseña?</Text>

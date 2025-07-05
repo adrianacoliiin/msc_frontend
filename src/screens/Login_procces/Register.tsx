@@ -139,7 +139,7 @@ export default function Register({ navigation }: Props) {
 
           <Web_Button
             title="Iniciar Sesion"
-            onPress={handle_Register}
+            onPress={() => navigation.navigate('Login_with')}
             style={{backgroundColor:"#203D7F", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
 
           />
@@ -192,7 +192,7 @@ export default function Register({ navigation }: Props) {
         extraStyle={{ marginTop: 40 }}
         title="Crear cuenta"
         filled
-        onPress={() => navigation.navigate('Login_with')}
+        onPress={handle_Register}
       />
     </View>
   );
