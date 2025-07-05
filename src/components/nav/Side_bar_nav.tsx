@@ -2,6 +2,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 
 interface Props {
   selectedIndex: number;
@@ -9,11 +10,15 @@ interface Props {
 }
 
 export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
+
+  const navigation = useNavigation<any>();
+
   const menuItems = [
     { label: 'Monitoreo', icon: 'cube-outline' },
     { label: 'Reportes', icon: 'bar-chart-outline' },
     { label: 'Dispositivos', icon: 'hardware-chip-outline' },
     { label: 'Mantenimiento', icon: 'settings-outline' },
+
   ];
 
   return (
@@ -42,6 +47,16 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
           <Text style={styles.label}>{item.label}</Text>
         </TouchableOpacity>
       ))}
+
+      <TouchableOpacity style={styles.logout}
+        onPress={() => navigation.replace('Login')}
+      >
+        <Ionicons name="log-out-outline" size={24} color="#fff" />
+        <Text style={styles.label}>Log out</Text>
+      </TouchableOpacity>
+
+
+
     </View>
   );
 }
@@ -52,6 +67,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#203D7F',
     paddingVertical: 20,
     paddingHorizontal: 30,
+
   },
   item: {
     flexDirection: 'row',
@@ -83,5 +99,13 @@ const styles = StyleSheet.create({
     backgroundColor:'#ffffff',
     borderRadius:25,
     padding:0,
+  },
+  logout:{
+    marginTop:'auto',
+    marginBottom:40,
+    flexDirection:'row',
+    marginLeft:10,
+    paddingLeft:10
+  
   }
 });
