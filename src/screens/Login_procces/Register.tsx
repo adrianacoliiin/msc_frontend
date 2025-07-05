@@ -18,6 +18,10 @@ import Rounded_Input from '../../components/botones/Rounded_Input';
 import Rounded_Button from '../../components/botones/Rounded_Button';
 import Back_Row_Title from '../../components/nav/Back_Row_Title';
 
+//ruta del env
+import { API_URL } from '@env';
+
+
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Register'>;
 };
@@ -29,6 +33,49 @@ export default function Register({ navigation }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const { width } = useWindowDimensions();
   const isWeb = width > 800;
+
+
+  
+
+  //Fucion de registro
+
+
+  const handle_Register = async () =>{
+
+    if(!email || !password){
+      alert('ingresa email y contraseña')
+      return;
+    }
+
+    try{
+
+      const response = await fetch(`${API_URL}/auth/register`,{
+        method:'POST',
+        headers: {
+          'Content-Type':'application/json'
+        },
+        body: JSON.stringify({
+          email,password,
+          full_name: full_name || null //cuando este en el back ya jala
+        })
+      });
+
+      const data = await response.json();
+
+      if(response.ok) {
+        console.log('Registro exitoso', data);
+        alert('Registro exitoso');
+        navigation.navigate('Login_with');
+      }else{
+        console.error('Erroe en el registro', data);
+        alert(data.message || "Ocurrio un error");
+      }
+      }catch(error){
+        console.error('Error de server:', error);
+        alert('No se puede conectar con el servidor')
+      }
+    }
+
 
   // Acomodo en WEB 0____________________________________________________________0
   if (isWeb) {
@@ -77,7 +124,7 @@ export default function Register({ navigation }: Props) {
 
           <Web_Button
             title="Registrarse"
-            onPress={() => navigation.navigate('Login_with')}
+            onPress={handle_Register}
 
           />
 
@@ -92,7 +139,7 @@ export default function Register({ navigation }: Props) {
 
           <Web_Button
             title="Iniciar Sesion"
-            onPress={() => navigation.navigate('Login_with')}
+            onPress={handle_Register}
             style={{backgroundColor:"#203D7F", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
 
           />
