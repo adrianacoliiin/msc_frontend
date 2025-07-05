@@ -21,6 +21,7 @@ import Google_Button from '../../components/botones/Google_button';
 
 
 import { API_URL } from '@env';
+import * as SecureStore from 'expo-secure-store';
 
 
 type Props = {
@@ -62,9 +63,19 @@ export default function Login_with({ navigation }: Props) {
 
       if(response.ok) {
         console.log('Login exitoso', data);
-        alert('Iniciaste sesión');
+
+        const token = data.token;
+
+        if(isWeb){
+          localStorage.setItem('userToken', token);
+        }else{
+          await SecureStore.setItemAsync('userToken', token)
+        }
+
         navigation.navigate('Home');
+
       }else{
+
         console.error('Error al iniciar sesion', data);
         alert(data.message || "Hubo un error");
       }
