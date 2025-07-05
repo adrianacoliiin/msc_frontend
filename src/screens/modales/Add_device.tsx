@@ -72,7 +72,7 @@ export default function Add_Device({
                 <Rounded_Field
                 label="Crear habitación (opcional)"
                 onPress={() => console.log('Crear')}
-                iconName="arrow-up-right"
+                iconName="arrow-up"
                 />
 
 
@@ -96,7 +96,7 @@ export default function Add_Device({
                 title="Aceptar"
                 filled
                 onPress={onClose}
-                extraStyle={{ marginTop: 20 }}
+                extraStyle={{ marginTop: 40 }}
                 />
 
             </View>

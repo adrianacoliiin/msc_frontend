@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 //my components 0_0
 import Add_Device from '../modales/Add_device';
+import Edit_Device from '../modales/Edit_device';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -26,7 +27,9 @@ const Devices = () => {
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
   // State for modal and form fields
-  const [modalVisible, setModalVisible] = useState(false);
+  const [modalType, setModalType] = useState<'add' | 'edit' | null>(null);
+
+
   const [selectedRoom, setSelectedRoom] = useState('');
   const [deviceName, setDeviceName] = useState('');
   const [description, setDescription] = useState('');
@@ -60,34 +63,24 @@ const Devices = () => {
   };
 
   const handleAgregarDispositivo = () => {
-    setModalVisible(true);
-    Animated.spring(slideAnim, {
-      toValue: 0,
-      useNativeDriver: true,
-      tension: 65,
-      friction: 11,
-    }).start();
+    setModalType('add');
   };
 
-  const handleCloseModal = () => {
-    Animated.spring(slideAnim, {
-      toValue: SCREEN_HEIGHT,
-      useNativeDriver: true,
-      tension: 65,
-      friction: 11,
-  }).start(() => {
-    setModalVisible(false);
-    // Reset form
-    setSelectedRoom('');
-    setDeviceName('');
-    setDescription('');
-    setNewRoomName('');
-  })};
 
 
   const handleEditarDispositivo = () => {
-    console.log('Editar dispositivo');
+    setModalType('edit');
   };
+
+const handleCloseModal = () => {
+  setModalType(null);
+  setSelectedRoom('');
+  setDeviceName('');
+  setDescription('');
+  setNewRoomName('');
+};
+
+
 
   const renderDispositivo = (dispositivo) => (
     <View key={dispositivo.id} style={styles.dispositivoCard}>
@@ -159,8 +152,37 @@ const Devices = () => {
         {habitaciones.map(habitacion => renderHabitacion(habitacion))}
       </ScrollView>
 
+          {/* Modals */}
+      {modalType === 'add' && (
+        <Add_Device
+          visible={true}
+          onClose={handleCloseModal}
+          selectedRoom={selectedRoom}
+          setSelectedRoom={setSelectedRoom}
+          deviceName={deviceName}
+          setDeviceName={setDeviceName}
+          description={description}
+          setDescription={setDescription}
+          newRoomName={newRoomName}
+          setNewRoomName={setNewRoomName}
+        />
+      )}
 
-      <Add_Device visible={modalVisible} onClose={handleCloseModal} />
+      {modalType === 'edit' && (
+        <Edit_Device
+          visible={true}
+          onClose={handleCloseModal}
+          selectedRoom={selectedRoom}
+          setSelectedRoom={setSelectedRoom}
+          deviceName={deviceName}
+          setDeviceName={setDeviceName}
+          description={description}
+          setDescription={setDescription}
+          newRoomName={newRoomName}
+          setNewRoomName={setNewRoomName}
+        />
+      )}
+
 
 
 
