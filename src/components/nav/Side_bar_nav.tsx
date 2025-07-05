@@ -1,0 +1,60 @@
+// src/components/nav/Sidebar_Nav.tsx
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+interface Props {
+  selectedIndex: number;
+  onSelect: (index: number) => void;
+}
+
+export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
+  const menuItems = [
+    { label: 'Monitoreo', icon: 'cube-outline' },
+    { label: 'Reportes', icon: 'bar-chart-outline' },
+    { label: 'Dispositivos', icon: 'hardware-chip-outline' },
+    { label: 'Mantenimiento', icon: 'settings-outline' },
+  ];
+
+  return (
+    <View style={styles.sidebar}>
+      {menuItems.map((item, index) => (
+        <TouchableOpacity
+          key={index}
+          style={[
+            styles.item,
+            selectedIndex === index && styles.selectedItem
+          ]}
+          onPress={() => onSelect(index)}
+        >
+          <Ionicons name={item.icon as any} size={24} color="#fff" />
+          <Text style={styles.label}>{item.label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sidebar: {
+    width: 200,
+    backgroundColor: '#203D7F',
+    paddingVertical: 20,
+    paddingHorizontal: 10,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+  selectedItem: {
+    backgroundColor: '#2c4aa0',
+  },
+  label: {
+    color: '#fff',
+    marginLeft: 10,
+    fontSize: 16,
+  },
+});
