@@ -1,6 +1,6 @@
 // src/components/nav/Sidebar_Nav.tsx
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
@@ -18,6 +18,17 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
 
   return (
     <View style={styles.sidebar}>
+
+      <View style={styles.img_container}>
+
+        <Image
+          source={require('../../../assets/images/Logo.jpeg')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+
+      </View>
+
       {menuItems.map((item, index) => (
         <TouchableOpacity
           key={index}
@@ -37,10 +48,10 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   sidebar: {
-    width: 200,
+    width: 260,
     backgroundColor: '#203D7F',
     paddingVertical: 20,
-    paddingHorizontal: 10,
+    paddingHorizontal: 30,
   },
   item: {
     flexDirection: 'row',
@@ -48,13 +59,29 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 10,
     borderRadius: 10,
+    margin:5,
   },
   selectedItem: {
-    backgroundColor: '#2c4aa0',
+    backgroundColor: '#00000080',
   },
   label: {
     color: '#fff',
     marginLeft: 10,
     fontSize: 16,
   },
+  logo:{
+    width: 200,
+    height: 90,
+    borderRadius:25,
+
+  },
+  img_container:{
+    alignItems:'center',
+    marginTop:20,
+    marginBottom:40,
+    overflow: 'hidden',
+    backgroundColor:'#ffffff',
+    borderRadius:25,
+    padding:0,
+  }
 });
