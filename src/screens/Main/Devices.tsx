@@ -16,6 +16,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+//my components 0_0
+import Add_Device from '../modales/Add_device';
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const Devices = () => {
@@ -155,6 +158,13 @@ const Devices = () => {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {habitaciones.map(habitacion => renderHabitacion(habitacion))}
       </ScrollView>
+
+
+      <Add_Device visible={modalVisible} onClose={handleCloseModal} />
+
+
+
+
     </SafeAreaView>
   );
 };
