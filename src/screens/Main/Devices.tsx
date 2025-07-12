@@ -13,16 +13,27 @@ import {
   Dimensions,
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
 
 //my components 0_0
 import Add_Device from '../modales/Add_device';
 import Edit_Device from '../modales/Edit_device';
+import Device_Form_Card from '../../components/device/Device_Form_Card';
+
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+
+
 const Devices = () => {
+
+  const { width } = useWindowDimensions();
+  const isWeb = width > 800;
+
+
   const [searchText, setSearchText] = useState('');
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
@@ -130,27 +141,77 @@ const handleCloseModal = () => {
         </View>
       </View>
 
-      {/* Action Buttons */}
-      <View style={styles.actionButtons}>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={handleAgregarDispositivo}
-        >
-          <Ionicons name="add" size={24} color="#fff" />
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={styles.editButton}
-          onPress={handleEditarDispositivo}
-        >
-          <Ionicons name="create-outline" size={24} color="#fff" />
-        </TouchableOpacity>
-      </View>
+      {/* Desde aqui */}
 
-      {/* Content */}
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {habitaciones.map(habitacion => renderHabitacion(habitacion))}
-      </ScrollView>
+      {isWeb ? (
+          // 📱💻 Versión Web: layout con columnas
+            <ScrollView
+    style={{ flex: 1 }}
+    contentContainerStyle={{ flexDirection: 'row', alignItems: 'flex-start', padding: 20, gap: 20, flexGrow: 1 }}
+  >
+    <View style={{ flex: 2, maxWidth: '70%' }}>
+      {habitaciones.map(habitacion => renderHabitacion(habitacion))}
+    </View>
+    <View style={{ flex: 1, maxWidth: '30%', gap: 20 }}>
+              <Device_Form_Card
+                type="add"
+                selectedRoom={selectedRoom}
+                setSelectedRoom={setSelectedRoom}
+                newRoomName={newRoomName}
+                setNewRoomName={setNewRoomName}
+                deviceName={deviceName}
+                setDeviceName={setDeviceName}
+                description={description}
+                setDescription={setDescription}
+                onSubmit={() => {
+                  console.log('Agregar');
+                  handleCloseModal();
+                }}
+              />
+              <Device_Form_Card
+                type="edit"
+                selectedRoom={selectedRoom}
+                setSelectedRoom={setSelectedRoom}
+                newRoomName={newRoomName}
+                setNewRoomName={setNewRoomName}
+                deviceName={deviceName}
+                setDeviceName={setDeviceName}
+                description={description}
+                setDescription={setDescription}
+                onSubmit={() => {
+                  console.log('Editar');
+                  handleCloseModal();
+                }}
+              />
+            </View>
+            </ScrollView>
+
+        ) : (
+          // 📱 Versión móvil: botones + scroll
+          <>
+            <View style={styles.actionButtons}>
+              <TouchableOpacity style={styles.addButton} onPress={handleAgregarDispositivo}>
+                <Ionicons name="add" size={24} color="#fff" />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.editButton} onPress={handleEditarDispositivo}>
+                <Ionicons name="create-outline" size={24} color="#fff" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+              {habitaciones.map(habitacion => renderHabitacion(habitacion))}
+            </ScrollView>
+          </>
+        )}
+
+
+
+
+
+          {/* Hasta Aqui */}
+
+      
 
           {/* Modals */}
       {modalType === 'add' && (
@@ -318,6 +379,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
+  webLayout: {
+  flex: 1,
+  flexDirection: 'row',
+  width: '100%',
+  padding: 20,
+  gap: 20,
+},
+webLeftColumn: {
+  flex: 2,
+  maxWidth: '70%',
+},
+webRightColumn: {
+  flex: 1,
+  maxWidth: '30%',
+  gap: 20,
+},
+
+
 }); 
 
 export default Devices;

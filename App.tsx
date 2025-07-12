@@ -1,13 +1,8 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import Login from './src/screens/Login_procces/Login';
-
-
-
 //fuentes
 import { useFonts as useMontserrat, Montserrat_400Regular, Montserrat_700Bold } from '@expo-google-fonts/montserrat';
 import { useFonts as usePoppins, Poppins_400Regular, Poppins_600SemiBold } from '@expo-google-fonts/poppins';
 
+import { AuthProvider } from './src/context/Auth_Context';
 
 
 
@@ -31,5 +26,8 @@ export default function App() {
     return null; // O <AppLoading />
   }
   
-  return <App_Naviator />;
+  return (
+     <AuthProvider>
+      <App_Naviator />
+    </AuthProvider>);
 }
