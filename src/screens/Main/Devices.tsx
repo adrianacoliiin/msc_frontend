@@ -22,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Add_Device from '../modales/Add_device';
 import Edit_Device from '../modales/Edit_device';
 import Device_Form_Card from '../../components/device/Device_Form_Card';
+import Room_List from '../../components/Rooms/Room_list';
 
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -150,7 +151,7 @@ const handleCloseModal = () => {
     contentContainerStyle={{ flexDirection: 'row', alignItems: 'flex-start', padding: 20, gap: 20, flexGrow: 1 }}
   >
     <View style={{ flex: 2, maxWidth: '70%' }}>
-      {habitaciones.map(habitacion => renderHabitacion(habitacion))}
+      <Room_List />
     </View>
     <View style={{ flex: 1, maxWidth: '30%', gap: 20 }}>
               <Device_Form_Card
