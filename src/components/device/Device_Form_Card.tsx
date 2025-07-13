@@ -1,4 +1,3 @@
-// src/components/device/Device_Form_Card.tsx
 import React from 'react';
 import {
   View,
@@ -6,8 +5,9 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { createDevice, updateDevice } from '../../api/device_Api';
 
 type Props = {
   type: 'add' | 'edit';
@@ -20,6 +20,9 @@ type Props = {
   description: string;
   setDescription: (value: string) => void;
   onSubmit: () => void;
+  token: string;
+  rooms: Array<{ _id: string; name: string }>;
+  selectedDevice?: { id: string };
 };
 
 const Device_Form_Card = ({
@@ -33,31 +36,63 @@ const Device_Form_Card = ({
   description,
   setDescription,
   onSubmit,
+  token,
+  rooms,
+  selectedDevice
 }: Props) => {
+  const handleSubmit = async () => {
+    if (!selectedRoom || !deviceName) {
+      Alert.alert('Campos requeridos', 'Debes seleccionar una habitación y asignar un nombre al dispositivo.');
+      return;
+    }
+
+    const payload = {
+      name: deviceName,
+      description,
+      roomId: selectedRoom,
+    };
+
+    try {
+      if (type === 'add') {
+        const res = await createDevice(token, payload);
+        if (res.success) {
+          Alert.alert('Éxito', res.message || 'Dispositivo creado');
+        } else {
+          throw new Error(res.error || 'Error al crear');
+        }
+      } else {
+        const res = await updateDevice(token, selectedDevice?.id!, payload);
+        if (res.success) {
+          Alert.alert('Éxito', res.message || 'Dispositivo actualizado');
+        } else {
+          throw new Error(res.error || 'Error al editar');
+        }
+      }
+      onSubmit();
+    } catch (error) {
+      console.error('Error en Device_Form_Card:', error);
+      Alert.alert('Error', 'No se pudo completar la acción');
+    }
+  };
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>
         {type === 'add' ? 'Agregar dispositivos' : 'Editar dispositivos'}
       </Text>
 
-      <Text style={styles.label}>
-        {type === 'add' ? 'Elegir habitación' : 'Elegir habitación'}
-      </Text>
+      <Text style={styles.label}>Elegir habitación</Text>
       <View style={styles.roomRow}>
-        <TouchableOpacity
-          onPress={() => setSelectedRoom('Habitacion 1')}
-          style={styles.checkboxRow}
-        >
-          <Text>Habitación 1</Text>
-          <Text>{selectedRoom === 'Habitacion 1' ? '✅' : '⬜️'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setSelectedRoom('Habitacion 2')}
-          style={styles.checkboxRow}
-        >
-          <Text>Habitación 2</Text>
-          <Text>{selectedRoom === 'Habitacion 2' ? '✅' : '⬜️'}</Text>
-        </TouchableOpacity>
+        {rooms.map(room => (
+          <TouchableOpacity
+            key={room._id}
+            onPress={() => setSelectedRoom(room._id)}
+            style={styles.checkboxRow}
+          >
+            <Text>{room.name}</Text>
+            <Text>{selectedRoom === room._id ? '✅' : '⬜️'}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       {type === 'add' && (
@@ -75,7 +110,7 @@ const Device_Form_Card = ({
       {type === 'edit' && (
         <>
           <Text style={styles.label}>Elegir dispositivo</Text>
-          {/* Aquí puedes poner dropdown de dispositivos por habitación si lo tienes */}
+          {/* Aquí puedes agregar un dropdown dinámico si lo necesitas */}
         </>
       )}
 
@@ -95,7 +130,7 @@ const Device_Form_Card = ({
         style={styles.input}
       />
 
-      <TouchableOpacity style={styles.button} onPress={onSubmit}>
+      <TouchableOpacity style={styles.button} onPress={handleSubmit}>
         <Text style={styles.buttonText}>Aceptar</Text>
       </TouchableOpacity>
     </View>
@@ -143,11 +178,14 @@ const styles = StyleSheet.create({
   },
   roomRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 10,
   },
   checkboxRow: {
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
+    paddingVertical: 4,
   },
 });
