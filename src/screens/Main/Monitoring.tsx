@@ -11,11 +11,18 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart } from 'react-native-chart-kit';
+import NotificationsModal from '../modales/NotificationsModal';
+import { useAuth } from '../../context/Auth_Context';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function Monitoreo() {
   const [selectedMonth, setSelectedMonth] = useState('Marzo 2025');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const { user } = useAuth();
+
+  // Verificar si el usuario es administrador
+  const isAdmin = user?.role === 'admin';
 
   // Datos de ejemplo para las habitaciones
   const habitaciones = [
@@ -98,10 +105,6 @@ export default function Monitoreo() {
     }
   };
 
-  const getMetricColor = (color) => {
-    return color;
-  };
-
   const renderMetrica = (metrica, index) => (
     <View key={index} style={[styles.metricCard, { backgroundColor: '#fff' }]}>
       <View style={[styles.metricIcon, { backgroundColor: metrica.color + '20' }]}>
@@ -151,7 +154,7 @@ export default function Monitoreo() {
           {habitaciones.map((habitacion, index) => renderHabitacion(habitacion, index))}
         </ScrollView>
 
-        {/* Feedback Section */}
+        {/* Feedback Section - Más pequeño */}
         <View style={styles.feedbackContainer}>
           <View style={styles.feedbackHeader}>
             <Text style={styles.feedbackTitle}>Feedback</Text>
@@ -159,7 +162,7 @@ export default function Monitoreo() {
               <Text style={styles.percentageText}>{feedbackData.porcentaje}</Text>
               <Ionicons 
                 name="caret-up" 
-                size={16} 
+                size={14} 
                 color="#4CAF50" 
                 style={styles.trendIcon}
               />
@@ -196,7 +199,7 @@ export default function Monitoreo() {
             <LineChart
               data={chartData}
               width={SCREEN_WIDTH - 60}
-              height={200}
+              height={220}
               chartConfig={chartConfig}
               bezier
               style={styles.chart}
@@ -210,6 +213,27 @@ export default function Monitoreo() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Botón de Notificaciones - Solo para administradores */}
+      {isAdmin && (
+        <TouchableOpacity 
+          style={styles.notificationButton}
+          onPress={() => setShowNotifications(true)}
+        >
+          <Ionicons name="notifications" size={24} color="#fff" />
+          <View style={styles.notificationBadge}>
+            <Text style={styles.badgeText}>3</Text>
+          </View>
+        </TouchableOpacity>
+      )}
+
+      {/* Modal de Notificaciones */}
+      {isAdmin && (
+        <NotificationsModal 
+          visible={showNotifications}
+          onClose={() => setShowNotifications(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -319,7 +343,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 20,
     borderRadius: 15,
-    padding: 20,
+    padding: 15, // Reducido de 20 a 15
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -333,10 +357,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 15, // Reducido de 20 a 15
   },
   feedbackTitle: {
-    fontSize: 18,
+    fontSize: 16, // Reducido de 18 a 16
     fontWeight: '600',
     color: '#333',
   },
@@ -345,7 +369,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   percentageText: {
-    fontSize: 16,
+    fontSize: 14, // Reducido de 16 a 14
     fontWeight: 'bold',
     color: '#4CAF50',
     marginRight: 4,
@@ -363,26 +387,26 @@ const styles = StyleSheet.create({
   },
   statIndicator: {
     width: 4,
-    height: 20,
+    height: 15, // Reducido de 20 a 15
     borderRadius: 2,
-    marginBottom: 8,
+    marginBottom: 6, // Reducido de 8 a 6
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 20, // Reducido de 24 a 20
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 4,
+    marginBottom: 2, // Reducido de 4 a 2
   },
   statPeriod: {
-    fontSize: 12,
+    fontSize: 11, // Reducido de 12 a 11
     color: '#666',
-    lineHeight: 16,
+    lineHeight: 14, // Reducido de 16 a 14
   },
   chartContainer: {
     backgroundColor: '#fff',
     marginHorizontal: 20,
     marginTop: 20,
-    marginBottom: 20,
+    marginBottom: 90, // Aumentado para dar espacio al botón
     borderRadius: 15,
     padding: 20,
     shadowColor: '#000',
@@ -428,14 +452,41 @@ const styles = StyleSheet.create({
   chart: {
     borderRadius: 10,
   },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+  notificationButton: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    backgroundColor: '#203D7F',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f0f0f0',
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#FF4444',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 });

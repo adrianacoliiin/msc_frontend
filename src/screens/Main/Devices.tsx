@@ -19,7 +19,7 @@ import Device_Form_Card from '../../components/device/Device_Form_Card';
 import Room_List from '../../components/Rooms/Room_list';
 import { useAuth } from '../../context/Auth_Context'; // Para acceder al token
 import { useEffect, useState as useStateHook } from 'react';
-import { API_URL_DEVICES } from '@env';
+import { DEVICES_URL } from '@env';
 
 const Devices = () => {
   const { width } = useWindowDimensions();
@@ -49,7 +49,7 @@ const Devices = () => {
   useEffect(() => {
     const fetchRooms = async () => {
       try {
-        const res = await fetch(`${API_URL_DEVICES}/api/rooms`, {
+        const res = await fetch(`${DEVICES_URL}/api/rooms`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const json = await res.json();
