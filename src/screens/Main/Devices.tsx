@@ -10,6 +10,7 @@ import {
   SafeAreaView,
   useWindowDimensions,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -20,15 +21,17 @@ import Room_List from '../../components/Rooms/Room_list';
 import { useAuth } from '../../context/Auth_Context'; // Para acceder al token
 import { useEffect, useState as useStateHook } from 'react';
 import { DEVICES_URL } from '@env';
+import { deleteDevice } from '../../api/device_Api';
 
 const Devices = () => {
   const { width } = useWindowDimensions();
   const isWeb = width > 800;
 
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const [searchText, setSearchText] = useState('');
-  const [modalType, setModalType] = useState<'add' | 'edit' | null>(null);
+  const [modalType, setModalType] = useState<'add' | 'edit' | 'delete' | null>(null);
   const [selectedRoom, setSelectedRoom] = useState('');
   const [deviceName, setDeviceName] = useState('');
   const [description, setDescription] = useState('');
@@ -37,6 +40,7 @@ const Devices = () => {
 
   const handleAgregarDispositivo = () => setModalType('add');
   const handleEditarDispositivo = () => setModalType('edit');
+  const handleEliminarDispositivo = () => setModalType('delete');
 
   const handleCloseModal = () => {
     setModalType(null);
@@ -44,6 +48,45 @@ const Devices = () => {
     setDeviceName('');
     setDescription('');
     setNewRoomName('');
+  };
+
+  const handleConfirmDelete = async () => {
+    Alert.alert(
+      'Confirmar eliminación',
+      '¿Estás seguro de que deseas eliminar este dispositivo? Esta acción no se puede deshacer.',
+      [
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+        },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              // Aquí deberías tener el ID del dispositivo seleccionado
+              // Por ahora uso un ejemplo, pero deberías mantener el estado del dispositivo seleccionado
+              const deviceId = 'selected-device-id'; // Reemplaza con el ID real del dispositivo
+              
+              const response = await deleteDevice(token, deviceId);
+              
+              if (response.success) {
+                Alert.alert('Éxito', 'Dispositivo eliminado correctamente');
+                // Aquí podrías refrescar la lista de dispositivos
+                // fetchDevices();
+              } else {
+                Alert.alert('Error', response.message || 'Error al eliminar el dispositivo');
+              }
+            } catch (error) {
+              console.error('Error al eliminar dispositivo:', error);
+              Alert.alert('Error', 'Error al eliminar el dispositivo');
+            }
+            handleCloseModal();
+          },
+        },
+      ],
+      { cancelable: true }
+    );
   };
 
   useEffect(() => {
@@ -60,6 +103,12 @@ const Devices = () => {
     };
     fetchRooms();
   }, []);
+
+  useEffect(() => {
+    if (modalType === 'delete') {
+      handleConfirmDelete();
+    }
+  }, [modalType]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -144,42 +193,49 @@ const Devices = () => {
             <TouchableOpacity style={styles.editButton} onPress={handleEditarDispositivo}>
               <Ionicons name="create-outline" size={24} color="#fff" />
             </TouchableOpacity>
+
+            {/* Botón de eliminar solo para admin */}
+            {isAdmin && (
+              <TouchableOpacity style={styles.deleteButton} onPress={handleEliminarDispositivo}>
+                <Ionicons name="trash-outline" size={24} color="#fff" />
+              </TouchableOpacity>
+            )}
           </View>
 
           <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
             <Room_List />
           </ScrollView>
 
-  {/* ✅ Modales para versión móvil */}
-  {modalType === 'add' && (
-    <Add_Device
-      visible={true}
-      onClose={handleCloseModal}
-      selectedRoom={selectedRoom}
-      setSelectedRoom={setSelectedRoom}
-      deviceName={deviceName}
-      setDeviceName={setDeviceName}
-      description={description}
-      setDescription={setDescription}
-      newRoomName={newRoomName}
-      setNewRoomName={setNewRoomName}
-    />
-  )}
+          {/* ✅ Modales para versión móvil */}
+          {modalType === 'add' && (
+            <Add_Device
+              visible={true}
+              onClose={handleCloseModal}
+              selectedRoom={selectedRoom}
+              setSelectedRoom={setSelectedRoom}
+              deviceName={deviceName}
+              setDeviceName={setDeviceName}
+              description={description}
+              setDescription={setDescription}
+              newRoomName={newRoomName}
+              setNewRoomName={setNewRoomName}
+            />
+          )}
 
-  {modalType === 'edit' && (
-    <Edit_Device
-      visible={true}
-      onClose={handleCloseModal}
-      selectedRoom={selectedRoom}
-      setSelectedRoom={setSelectedRoom}
-      deviceName={deviceName}
-      setDeviceName={setDeviceName}
-      description={description}
-      setDescription={setDescription}
-      newRoomName={newRoomName}
-      setNewRoomName={setNewRoomName}
-    />
-  )}
+          {modalType === 'edit' && (
+            <Edit_Device
+              visible={true}
+              onClose={handleCloseModal}
+              selectedRoom={selectedRoom}
+              setSelectedRoom={setSelectedRoom}
+              deviceName={deviceName}
+              setDeviceName={setDeviceName}
+              description={description}
+              setDescription={setDescription}
+              newRoomName={newRoomName}
+              setNewRoomName={setNewRoomName}
+            />
+          )}
         </>
       )}
     </SafeAreaView>
@@ -248,6 +304,15 @@ const styles = StyleSheet.create({
     height: 55,
     borderRadius: 30,
     backgroundColor: '#203D7F',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 5,
+  },
+  deleteButton: {
+    width: 55,
+    height: 55,
+    borderRadius: 30,
+    backgroundColor: '#FF4444', // Color rojo para el botón de eliminar
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 5,
