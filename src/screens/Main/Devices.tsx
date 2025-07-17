@@ -262,8 +262,8 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   addButton: {
-    width: 55,
-    height: 55,
+    width: 45,
+    height: 45,
     borderRadius: 30,
     backgroundColor: '#1a365d',
     justifyContent: 'center',
@@ -271,8 +271,8 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   editButton: {
-    width: 55,
-    height: 55,
+    width: 45,
+    height: 45,
     borderRadius: 30,
     backgroundColor: '#1a365d',
     justifyContent: 'center',
@@ -280,8 +280,8 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   deleteButton: {
-    width: 55,
-    height: 55,
+    width: 45,
+    height: 45,
     borderRadius: 30,
     backgroundColor: '#FF4444', // Color rojo para el botón de eliminar
     justifyContent: 'center',

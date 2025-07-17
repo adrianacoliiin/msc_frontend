@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   selector: {
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   selectedRoomOption: {
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
   },
   roomOptionText: {
     fontSize: 16,

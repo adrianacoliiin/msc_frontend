@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   button: {
-    borderRadius: 999,
+    borderRadius: 10,
     paddingVertical: 12,
     height: 46,
     paddingHorizontal: 24,

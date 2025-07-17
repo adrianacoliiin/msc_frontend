@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   dispositivoTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#203D7F',
+    color: '#1a365d',
     marginBottom: 10,
   },
   reporteButton: {
