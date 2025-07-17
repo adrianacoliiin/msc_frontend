@@ -5,6 +5,7 @@ import Monitoring from './Monitoring';
 import Reports from './Reports';
 import Devices from './Devices';
 import Maintenance from './Maintenance';
+import Profile from './Profile';
 
 import Bottom_Nav from '../../components/nav/Bottom_nav';
 import Sidebar_Nav from '../../components/nav/Side_bar_nav';
@@ -19,6 +20,7 @@ export default function Home() {
       case 1: return <Reports />;
       case 2: return <Devices />;
       case 3: return <Maintenance />;
+      case 4: return <Profile />;
       default: return null;
     }
   };

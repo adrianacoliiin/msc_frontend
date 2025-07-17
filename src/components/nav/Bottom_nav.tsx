@@ -7,6 +7,7 @@ const icons = [
   { name: 'bar-chart-outline', label: 'Reportes' },
   { name: 'hardware-chip-outline', label: 'Dispositivos' },
   { name: 'settings-outline', label: 'Mantenimiento' },
+  { name: 'person-outline', label: 'Profile'}
 ];
 
 interface Props{
@@ -24,7 +25,7 @@ export default function Bottom_Nav({selectedIndex, onSelect}:Props) {
   const handlePress = (index: number) => {
     onSelect(index);
     Animated.spring(translateX, {
-      toValue: (containerWidth / 4) * index,
+      toValue: (containerWidth / 5) * index,
       useNativeDriver: true,
     }).start();
   };
@@ -43,7 +44,7 @@ export default function Bottom_Nav({selectedIndex, onSelect}:Props) {
               styles.selector,
               {
                 transform: [{ translateX }],
-                width: containerWidth*0.9 / 4 , 
+                width: containerWidth*0.9 / 5 , 
               },
             ]}
           />

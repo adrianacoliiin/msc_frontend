@@ -1,0 +1,264 @@
+// src/screens/Profile.tsx
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  useWindowDimensions,
+  Platform,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import EditFieldModal from '../modales/EditfieldModal';
+import EditUserModal from '../modales/Edit_user';
+import { useAuth } from '../../context/Auth_Context';
+import { USERS_URL } from '@env';
+
+interface User {
+  id: string;
+  email: string;
+  role: 'admin' | 'tech' | 'user';
+  createdAt: string;
+  updatedAt: string;
+  name?: string | null;
+  status?: string | null;
+}
+
+export default function Profile() {
+  const { token } = useAuth();
+  const [profile, setProfile] = useState<User | null>(null);
+  const [users, setUsers] = useState<User[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [fieldToEdit, setFieldToEdit] = useState<'name' | 'password' | null>(null);
+    const [editUserModalVisible, setEditUserModalVisible] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+  const { width } = useWindowDimensions();
+  const isMobile = width < 768;
+
+  const fetchProfile = async () => {
+    try {
+      const res = await fetch(`${USERS_URL}/users/profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      setProfile(json.data);
+
+      if (json.data.role === 'admin') {
+        const allUsersRes = await fetch(`${USERS_URL}/users`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const allUsersJson = await allUsersRes.json();
+        setUsers(allUsersJson.data);
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openEditUserModal = (user: User) => {
+  setSelectedUser(user);
+  setEditUserModalVisible(true);
+};
+
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
+  if (loading || !profile) return <ActivityIndicator style={{ marginTop: 40 }} size="large" />;
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>Mi Perfil</Text>
+
+      {/* Campo nombre */}
+      <View style={styles.row}>
+        <View style={styles.inputWrapper}>
+          <Text style={styles.label}>Nombre</Text>
+          <View style={styles.lineField}><Text style={styles.lineText}>{profile.name || ''}</Text></View>
+        </View>
+        <TouchableOpacity onPress={() => { setFieldToEdit('name'); setModalVisible(true); }}>
+          <Ionicons name="create-outline" size={20} color="#203D7F" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Campo correo */}
+      <View style={styles.row}>
+        <View style={styles.inputWrapper}>
+          <Text style={styles.label}>Correo</Text>
+          <View style={styles.lineField}><Text style={styles.lineText}>{profile.email}</Text></View>
+        </View>
+      </View>
+
+      {/* Campo contraseña */}
+      <View style={styles.row}>
+        <View style={styles.inputWrapper}>
+          <Text style={styles.label}>Contraseña</Text>
+          <View style={styles.lineField}><Text style={styles.lineText}>********</Text></View>
+        </View>
+        <TouchableOpacity onPress={() => { setFieldToEdit('password'); setModalVisible(true); }}>
+          <Ionicons name="create-outline" size={20} color="#203D7F" />
+        </TouchableOpacity>
+      </View>
+
+      {/* ADMIN VIEW */}
+      {profile.role === 'admin' && users && (
+        <View style={{ marginTop: 40, width: '100%' }}>
+          <Text style={styles.title}>Usuarios Registrados</Text>
+
+          {isMobile ? (
+            users.map((user) => (
+              <View key={user.id} style={styles.card}>
+                <Text style={styles.cardText}><Text style={styles.cardLabel}>Nombre:</Text> {user.name ?? ''}</Text>
+                <Text style={styles.cardText}><Text style={styles.cardLabel}>Correo:</Text> {user.email}</Text>
+                <Text style={styles.cardText}><Text style={styles.cardLabel}>Rol:</Text> {user.role}</Text>
+                <Text style={styles.cardText}><Text style={styles.cardLabel}>Estatus:</Text> {user.status ?? ''}</Text>
+                <TouchableOpacity onPress={() => {
+                                                    setSelectedUser(user);
+                                                    setEditUserModalVisible(true);
+                                                    }}
+                                                    >
+                  <Ionicons name="create-outline" size={20} color="#203D7F" />
+                </TouchableOpacity>
+              </View>
+            ))
+          ) : (
+            <>
+              <View style={styles.tableHeader}>
+                <Text style={[styles.col, styles.th]}>Nombre</Text>
+                <Text style={[styles.col, styles.th]}>Correo</Text>
+                <Text style={[styles.col, styles.th]}>Rol</Text>
+                <Text style={[styles.col, styles.th]}>Estatus</Text>
+                <Text style={[styles.col, styles.th]}>Acciones</Text>
+              </View>
+
+              {users.map((user) => (
+                <View key={user.id} style={styles.tableRow}>
+                  <Text style={styles.col}>{user.name ?? ''}</Text>
+                  <Text style={styles.col}>{user.email}</Text>
+                  <Text style={styles.col}>{user.role}</Text>
+                  <Text style={styles.col}>{user.status ?? ''}</Text>
+                  <TouchableOpacity style={styles.col} onPress={() => openEditUserModal(user)}>
+                <Ionicons name="create-outline" size={18} color="#203D7F" />
+
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </>
+          )}
+        </View>
+      )}
+
+      <EditFieldModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        field={fieldToEdit}
+        currentName={profile.name || ''}
+        token={token}
+        onUpdate={fetchProfile}
+      />
+      {selectedUser && (
+    <EditUserModal
+        visible={editUserModalVisible}
+        onClose={() => setEditUserModalVisible(false)}
+        user={selectedUser}
+        token={token}
+        onUserUpdated={(updatedUser) => {
+        setUsers(prev =>
+            prev ? prev.map(u => (u.id === updatedUser.id ? updatedUser : u)) : []
+        );
+        setEditUserModalVisible(false);
+        }}
+    />
+    )}
+
+
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 40,
+    alignSelf: 'center',
+    minWidth: '100%',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 30,
+    color: '#203D7F',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    gap: 12,
+  },
+  inputWrapper: {
+    flex: 1,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  lineField: {
+    height: 40,
+    borderBottomWidth: 1,
+    borderBottomColor: '#ccc',
+    justifyContent: 'center',
+  },
+  lineText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    borderBottomWidth: 2,
+    borderBottomColor: '#ccc',
+    paddingBottom: 10,
+    marginBottom: 10,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    paddingVertical: 10,
+  },
+  col: {
+    flex: 1,
+    paddingHorizontal: 4,
+  },
+  th: {
+    fontWeight: 'bold',
+    color: '#444',
+    textAlign: 'left',
+  },
+  td: {
+    color: '#333',
+    textAlign: 'left',
+  },
+  card: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 10,
+    padding: 16,
+    marginBottom: 20,
+    minWidth:'100%',
+  },
+  cardText: {
+    fontSize: 14,
+    marginBottom: 4,
+    color: '#333',
+  },
+  cardLabel: {
+    fontWeight: 'bold',
+  },
+});

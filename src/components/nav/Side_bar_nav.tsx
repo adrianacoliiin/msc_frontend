@@ -18,6 +18,7 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
     { label: 'Reportes', icon: 'bar-chart-outline' },
     { label: 'Dispositivos', icon: 'hardware-chip-outline' },
     { label: 'Mantenimiento', icon: 'settings-outline' },
+    { label:'Perfil', icon:'person' }
 
   ];
 
