@@ -344,6 +344,7 @@ export default function Maintenance() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
+          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         
         {/* Header */}
         <View style={styles.header}>
@@ -351,9 +352,10 @@ export default function Maintenance() {
         </View>
 
         <View style={styles.tabletContainer}>
+
           {/* Columna izquierda - Lista de mantenimientos */}
           <View style={styles.leftColumn}>
-            <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+
               {/* Fecha y calendario */}
               <View style={styles.dateSection}>
                 <View style={styles.dateHeader}>
@@ -447,7 +449,7 @@ export default function Maintenance() {
                   </View>
                 ))}
               </View>
-            </ScrollView>
+            
           </View>
 
           {/* Columna derecha - Formulario */}
@@ -457,7 +459,9 @@ export default function Maintenance() {
               <FormContent isInModal={false} />
             </View>
           </View>
+      
         </View>
+          </ScrollView>  
       </SafeAreaView>
     );
   }
@@ -990,26 +994,16 @@ const styles = StyleSheet.create({
   
   // Botón de agregar
   addButton: {
-    backgroundColor: '#1a365d',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    marginTop: 20,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
+
+    marginTop: 12,
+    backgroundColor: '#203D7F',
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
   },
   addButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
+        color: '#fff',
+    fontWeight: '600',
   },
   
   // Estados de input focus

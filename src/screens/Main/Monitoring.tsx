@@ -228,10 +228,11 @@ export default function Monitoreo() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
+       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Monitoreo</Text>
       </View>
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+     
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.habitacionesScroll} contentContainerStyle={styles.habitacionesContainer}>
           {habitaciones.map((h, i) => renderHabitacion(h, i))}
         </ScrollView>

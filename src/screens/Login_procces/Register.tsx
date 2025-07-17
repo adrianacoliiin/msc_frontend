@@ -140,7 +140,7 @@ export default function Register({ navigation }: Props) {
           <Web_Button
             title="Iniciar Sesion"
             onPress={() => navigation.navigate('Login_with')}
-            style={{backgroundColor:"#203D7F", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
+            style={{backgroundColor:"#1a365d", width:150, borderColor:'#ffffff', borderWidth:3, borderRadius:14}}
 
           />
 
@@ -211,7 +211,7 @@ const webStyles = StyleSheet.create({
   },
   rightPanel: {
     flex: 1,
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     justifyContent: 'center',
     alignItems: 'center',
     borderTopLeftRadius: 100,

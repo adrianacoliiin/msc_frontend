@@ -74,7 +74,7 @@ export default function EditFieldModal({ visible, onClose, field, currentValue, 
 
           <View style={styles.buttonRow}>
             <TouchableOpacity onPress={onClose} style={styles.cancelButton}>
-              <Ionicons name="close" size={20} color="#203D7F" />
+              <Ionicons name="close" size={20} color="#203D7F" style={{paddingLeft:5}} />
               <Text style={styles.cancelText}>Cancelar</Text>
             </TouchableOpacity>
             <Web_Button title="Guardar" onPress={handleSave} style={{ paddingHorizontal: 20 }} />
@@ -125,8 +125,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: 12,
+    borderWidth:1,
+    borderColor:'#203D7F',
+    borderRadius:10,
+    maxHeight:45,
+    width:90,
+
+
   },
   cancelText: {
+    padding:0,
     color: '#203D7F',
     marginLeft: 4,
   },

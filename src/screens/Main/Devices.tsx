@@ -118,7 +118,7 @@ const Devices = () => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Dispositivos</Text>
         <TouchableOpacity style={styles.menuButton}>
-          <Ionicons name="ellipsis-horizontal" size={24} color="#333" />
+          <Ionicons name="ellipsis-horizontal" size={24} color="#212529" />
         </TouchableOpacity>
       </View>
 
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     width: 55,
     height: 55,
     borderRadius: 30,
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 5,
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     width: 55,
     height: 55,
     borderRadius: 30,
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 5,

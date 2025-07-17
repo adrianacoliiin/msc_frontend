@@ -72,12 +72,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', // permite ícono + texto
   },
   filled: {
-    backgroundColor: '#203D7F',
-    borderColor: '#203D7F',
+    backgroundColor: '#1a365d',
+    borderColor: '#1a365d',
   },
   outlined: {
     backgroundColor: 'white',
-    borderColor: '#203D7F',
+    borderColor: '#1a365d',
   },
   filledText: {
     color: 'white',
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   outlinedText: {
-    color: '#203D7F',
+    color: '#1a365d',
     fontSize: 16,
     fontWeight: '500',
   },

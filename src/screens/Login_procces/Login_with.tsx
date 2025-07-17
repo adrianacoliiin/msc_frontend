@@ -87,7 +87,7 @@ export default function Login_with({ navigation }: Props) {
             title="Regístrate"
             onPress={() => navigation.navigate('Register')}
             style={{
-              backgroundColor: '#203D7F',
+              backgroundColor: '#1a365d',
               width: 150,
               borderColor: '#ffffff',
               borderWidth: 3,
@@ -168,7 +168,7 @@ const webStyles = StyleSheet.create({
   container: { flex: 1, flexDirection: 'row' },
   leftPanel: {
     flex: 1,
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     justifyContent: 'center',
     alignItems: 'center',
     borderTopRightRadius: 100,
@@ -181,7 +181,7 @@ const webStyles = StyleSheet.create({
   loginSubtitle: { fontSize: 14, color: '#444', marginBottom: 30 },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 6, marginTop: 12 },
   passwordRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  forgot: { fontSize: 12, color: '#1E3A8A', textDecorationLine: 'underline' },
+  forgot: { fontSize: 12, color: '#1a365d', textDecorationLine: 'underline' },
   checkboxRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 12 },
 });
 

@@ -45,7 +45,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#f8f9fa' },
   content: { flex: 1 },
   webLayout: {
     flex: 1,

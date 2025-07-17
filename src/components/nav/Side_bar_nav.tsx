@@ -89,7 +89,7 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
 const styles = StyleSheet.create({
   sidebar: {
     width: 260,
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     paddingVertical: 20,
     paddingHorizontal: 30,
 

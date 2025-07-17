@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 10,
     paddingRight:-6,
+    marginTop:10,
   },
   shadowWrapper: {
     flexDirection: 'row',

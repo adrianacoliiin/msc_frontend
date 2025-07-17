@@ -22,7 +22,7 @@ export default function Web_Button({ title, onPress, style }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#203D7F',
+    backgroundColor: '#1a365d',
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
