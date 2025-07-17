@@ -15,6 +15,11 @@ import EditFieldModal from '../modales/EditfieldModal';
 import EditUserModal from '../modales/Edit_user';
 import { useAuth } from '../../context/Auth_Context';
 import { USERS_URL } from '@env';
+import * as SecureStore from 'expo-secure-store'
+import { useNavigation } from '@react-navigation/native';
+
+
+
 
 interface User {
   id: string;
@@ -27,7 +32,8 @@ interface User {
 }
 
 export default function Profile() {
-  const { token } = useAuth();
+  const { logout, token } = useAuth();
+  const navigation = useNavigation<any>();
   const [profile, setProfile] = useState<User | null>(null);
   const [users, setUsers] = useState<User[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,9 +79,43 @@ export default function Profile() {
 
   if (loading || !profile) return <ActivityIndicator style={{ marginTop: 40 }} size="large" />;
 
+
+  //___________________Logout______________0_0
+
+  const handle_Logout = async () =>{
+
+    if (Platform.OS == 'web') {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userInfo');
+    }else{
+      await SecureStore.deleteItemAsync('userToken');
+      await SecureStore.deleteItemAsync('userInfo')
+
+    }
+
+    logout();
+
+
+    navigation.reset({
+      index:0,
+      routes: [{name:'Login'}]
+    })
+  };
+
+  //___________________0_0___________________
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Mi Perfil</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Mi Perfil</Text>
+        {isMobile && (
+          <TouchableOpacity onPress={handle_Logout} style={styles.logoutBtn}>
+            <Ionicons name="log-out-outline" size={22} color="#203D7F" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      
 
       {/* Campo nombre */}
       <View style={styles.row}>
@@ -126,8 +166,13 @@ export default function Profile() {
                                                     >
                   <Ionicons name="create-outline" size={20} color="#203D7F" />
                 </TouchableOpacity>
+
+                
               </View>
+
             ))
+            
+
           ) : (
             <>
               <View style={styles.tableHeader}>
@@ -190,6 +235,7 @@ const styles = StyleSheet.create({
     minWidth: '100%',
   },
   title: {
+    paddingTop:20,
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 30,
@@ -261,4 +307,19 @@ const styles = StyleSheet.create({
   cardLabel: {
     fontWeight: 'bold',
   },
+  headerRow: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 30,
+  marginTop:10,
+},
+logoutBtn: {
+  padding: 8,
+  marginTop:-8,
+  borderRadius: 10,
+  borderWidth: 1,
+  borderColor: '#203D7F',
+},
+
 });

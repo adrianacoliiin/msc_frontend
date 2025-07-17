@@ -1,8 +1,11 @@
 // src/components/nav/Sidebar_Nav.tsx
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+
+import { useAuth } from '../../context/Auth_Context';
+import * as SecureStore from 'expo-secure-store'
 
 interface Props {
   selectedIndex: number;
@@ -18,9 +21,30 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
     { label: 'Reportes', icon: 'bar-chart-outline' },
     { label: 'Dispositivos', icon: 'hardware-chip-outline' },
     { label: 'Mantenimiento', icon: 'settings-outline' },
-    { label:'Perfil', icon:'person' }
+    { label:'Perfil', icon:'person-outline' }
 
   ];
+
+  const { logout }= useAuth();
+
+  const handle_Logout = async () =>{
+
+    if (Platform.OS == 'web') {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userInfo');
+    }else{
+      await SecureStore.deleteItemAsync('userToken');
+      await SecureStore.deleteItemAsync('userInfo')
+
+    }
+
+    logout();
+
+    navigation.reset({
+      index:0,
+      routes: [{name:'Login'}]
+    })
+  };
 
   return (
     <View style={styles.sidebar}>
@@ -50,7 +74,7 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
       ))}
 
       <TouchableOpacity style={styles.logout}
-        onPress={() => navigation.replace('Login')}
+        onPress={handle_Logout}
       >
         <Ionicons name="log-out-outline" size={24} color="#fff" />
         <Text style={styles.label}>Log out</Text>
