@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   Platform,
+  StatusBar
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import EditFieldModal from '../modales/EditfieldModal';
@@ -105,8 +106,12 @@ export default function Profile() {
   //___________________0_0___________________
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    
+    <ScrollView contentContainerStyle={styles.scrollContent} style={styles.scrollView}>
+
+
       <View style={styles.headerRow}>
+              <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
         <Text style={styles.title}>Mi Perfil</Text>
         {isMobile && (
           <TouchableOpacity onPress={handle_Logout} style={styles.logoutBtn}>
@@ -150,7 +155,9 @@ export default function Profile() {
       {/* ADMIN VIEW */}
       {profile.role === 'admin' && users && (
         <View style={{ marginTop: 40, width: '100%' }}>
+
           <Text style={styles.title}>Usuarios Registrados</Text>
+          <View style={ { marginBottom:40,}}></View>
 
           {isMobile ? (
             users.map((user) => (
@@ -229,17 +236,23 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 40,
-    alignSelf: 'center',
-    minWidth: '100%',
-  },
+  scrollView: {
+  flex: 1,
+  backgroundColor: '#f8f9fa',
+},
+
+scrollContent: {
+  padding: 20,
+  alignSelf: 'center',
+  minWidth: '100%',
+  paddingBottom: 100, // para que el último elemento no quede pegado
+},
+
   title: {
-    paddingTop:20,
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    marginBottom: 30,
-    color: '#203D7F',
+    color: '#333',
+    paddingTop:15,
   },
   row: {
     flexDirection: 'row',
@@ -316,7 +329,7 @@ const styles = StyleSheet.create({
 },
 logoutBtn: {
   padding: 8,
-  marginTop:-8,
+  marginTop:15,
   borderRadius: 10,
   borderWidth: 1,
   borderColor: '#203D7F',

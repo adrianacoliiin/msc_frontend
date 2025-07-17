@@ -624,9 +624,10 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e9ecef',
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#212529',
+    color: '#333',
+    paddingTop:30,
   },
   
   // Estilos para tablet

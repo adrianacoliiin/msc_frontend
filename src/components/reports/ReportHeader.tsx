@@ -31,7 +31,11 @@ const reportConfig = {
 export default function ReportHeader({ activeReport, onReportChange }: ReportHeaderProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Reportes</Text>
+
+
+          <Text style={styles.title}>Reportes</Text>
+
+ 
       
       <View style={styles.iconRow}>
         {Object.entries(reportConfig).map(([key, config]) => (
@@ -57,20 +61,23 @@ export default function ReportHeader({ activeReport, onReportChange }: ReportHea
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    margin:10,
     marginBottom: 20,
   },
+
   title: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: 'bold',
-    marginBottom: 24,
-    color: '#1a365d',
+    color: '#333',
+    marginBottom:40,
+
   },
   iconRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 16,
     width: '80%',
+    alignSelf:'center'
   },
   icon: {
     color: '#1a365d',
@@ -83,6 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a365d',
   },
   subtitle: {
+    
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 16,

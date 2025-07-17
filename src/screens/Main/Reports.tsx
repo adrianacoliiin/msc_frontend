@@ -7,6 +7,7 @@ import {
   ScrollView,
   Platform,
   useWindowDimensions,
+  StatusBar
 } from 'react-native';
 
 import ReportHeader, { ReportType } from '../../components/reports/ReportHeader';
@@ -92,6 +93,7 @@ export default function Reports() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
       <ScrollView 
         contentContainerStyle={[
           styles.scrollContainer,
@@ -169,11 +171,11 @@ export default function Reports() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f2f2f2',
+    backgroundColor: '#f8f9fa',
   },
   scrollContainer: {
     paddingVertical: 40,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
   },
   desktopScrollContainer: {
     paddingVertical: 40,
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 20,
+    gap: 10,
   },
   desktopCard: {
     width: '48%',
@@ -193,13 +195,13 @@ const styles = StyleSheet.create({
   desktopHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: 30,
     paddingHorizontal: 10,
   },
   desktopTitle: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: '#1a365d',
+    color: '#333',
+    paddingTop:30,
   },
 });

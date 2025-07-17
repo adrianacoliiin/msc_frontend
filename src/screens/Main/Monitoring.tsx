@@ -168,7 +168,7 @@ export default function Monitoreo() {
   if (isWebDesktop) {
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+        <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
         <ScrollView style={styles.webScrollContainer} showsVerticalScrollIndicator={false}>
           <View style={styles.webContent}>
             {/* Header Card */}
@@ -227,7 +227,7 @@ export default function Monitoreo() {
   // Mobile
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Monitoreo</Text>
       </View>
@@ -297,9 +297,13 @@ export default function Monitoreo() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  header: { paddingHorizontal: 20, paddingVertical: 15, backgroundColor: '#fff', alignItems: 'center' },
-  headerTitle: { fontSize: 28, fontWeight: 'bold', color: '#333' },
+  container: { flex: 1, backgroundColor: '#f8f9fa' },
+  header: { paddingHorizontal: 20, paddingVertical: 15, backgroundColor: '#f8f9fa', },
+  headerTitle: {     
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#333',
+    paddingTop:30,},
   content: { flex: 1 },
   habitacionesScroll: { marginTop: 20 },
   habitacionesContainer: { paddingHorizontal: 20 },
