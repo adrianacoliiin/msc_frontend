@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../routes/App_Navigator';
+import Toast from 'react-native-toast-message';
 
 import Rounded_Input from '../../components/botones/Rounded_Input';
 import Rounded_Button from '../../components/botones/Rounded_Button';
@@ -75,6 +76,14 @@ export default function Login_with({ navigation }: Props) {
           await SecureStore.setItemAsync('userToken', token);
           await SecureStore.setItemAsync('userInfo', JSON.stringify(user));
         }
+
+                  Toast.show({
+                  type: 'success',
+                  text1: 'Iniciaste sesion',
+                  text2: 'Bienvenido a Medica Sur del Carmen ✨',
+                  position: 'top',
+                  visibilityTime: 3000, // opcional
+                });
 
         navigation.navigate('Home');
       } else {
