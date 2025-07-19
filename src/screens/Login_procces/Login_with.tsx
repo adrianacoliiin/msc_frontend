@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,15 +31,27 @@ type Props = {
 export default function Login_with({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const { width } = useWindowDimensions();
   const { login } = useAuth();
   const isWeb = width > 800;
 
   const handle_Login = async () => {
+    setError('');
+
     if (!email || !password) {
-      alert('Ingresa email y contraseña');
+      setError('Debes ingresar tu email y contraseña');
       return;
     }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError('Correo electrónico inválido');
+      return;
+    }
+
+    setLoading(true);
 
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
@@ -49,14 +62,12 @@ export default function Login_with({ navigation }: Props) {
 
       const data = await response.json();
 
-      if (response.ok) {
+      if (response.ok && data.success) {
         const token = data.data.token;
         const user = data.data.user;
 
-        // Guardar en estado global
         await login(user, token);
 
-        // Persistir sesión según plataforma
         if (Platform.OS === 'web') {
           localStorage.setItem('userToken', token);
           localStorage.setItem('userInfo', JSON.stringify(user));
@@ -67,12 +78,19 @@ export default function Login_with({ navigation }: Props) {
 
         navigation.navigate('Home');
       } else {
-        console.error('Error al iniciar sesión', data);
-        alert(data.message || 'Hubo un error');
+        if (response.status === 401) {
+          setError('Email o contraseña incorrectos');
+        } else if (response.status === 404) {
+          setError('Usuario no encontrado');
+        } else {
+          setError(data.message || 'Error desconocido. Intenta de nuevo.');
+        }
       }
-    } catch (error) {
-      console.error('Hubo un error con el servidor', error);
-      alert('Error con el servidor');
+    } catch (err) {
+      console.error('Error con el servidor:', err);
+      setError('No se pudo conectar con el servidor. Revisa tu conexión.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -119,12 +137,18 @@ export default function Login_with({ navigation }: Props) {
             isPassword
           />
 
+          {error ? <Text style={{ color: 'red', marginTop: 10 }}>{error}</Text> : null}
+
           <View style={webStyles.checkboxRow}>
             <Ionicons name="square-outline" size={16} color="black" />
             <Text style={{ marginLeft: 4, fontSize: 12 }}>Recuérdame</Text>
           </View>
 
-          <Web_Button title="Iniciar sesión" onPress={handle_Login} />
+          <Web_Button
+            title={loading ? 'Cargando...' : 'Iniciar sesión'}
+            onPress={handle_Login}
+            disabled={loading}
+          />
           <Google_Button onPress={() => console.log('Sign in with Google')} />
         </View>
       </View>
@@ -149,11 +173,13 @@ export default function Login_with({ navigation }: Props) {
         isPassword
         iconLeft={<Ionicons name="lock-closed" size={20} color="#757575" />}
       />
+      {error ? <Text style={{ color: 'red', marginTop: 10 }}>{error}</Text> : null}
       <View style={mobileStyles.space_between_buttons} />
-      <Rounded_Button title="Aceptar" filled onPress={handle_Login} />
+      <Rounded_Button title={loading ? 'Cargando...' : 'Aceptar'} filled onPress={handle_Login} disabled={loading} />
       <TouchableOpacity onPress={() => navigation.navigate('Forgot_password')}>
         <Text style={mobileStyles.forgot}>¿Olvidaste tu contraseña?</Text>
       </TouchableOpacity>
+      {loading && <ActivityIndicator size="large" color="#1a365d" style={{ marginTop: 20 }} />}
       <Image
         source={require('../../../assets/images/dotor.jpeg')}
         style={mobileStyles.image}
