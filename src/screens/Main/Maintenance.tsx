@@ -40,32 +40,32 @@ export default function Maintenance() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const { token } = useAuth();
 
-const isSameLocalDay = (dateStr: string, selected: Date) => {
-  const [year, month, day] = dateStr.slice(0, 10).split('-').map(Number);
-  const d = new Date(selected);
-  return (
-    d.getFullYear() === year &&
-    d.getMonth() === month - 1 &&
-    d.getDate() === day
+  const isSameLocalDay = (dateStr: string, selected: Date) => {
+    const [year, month, day] = dateStr.slice(0, 10).split('-').map(Number);
+    const d = new Date(selected);
+    return (
+      d.getFullYear() === year &&
+      d.getMonth() === month - 1 &&
+      d.getDate() === day
+    );
+  };
+
+  const filteredMaintenances = maintenances.filter((m) =>
+    isSameLocalDay(m.date, selectedDate)
   );
-};
 
-const filteredMaintenances = maintenances.filter((m) =>
-  isSameLocalDay(m.date, selectedDate)
-);
-
-const maintenanceDates = maintenances.map((m) => {
-  const date = new Date(m.date);
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate()
-  );
-});
-
+  const maintenanceDates = maintenances.map((m) => {
+    const date = new Date(m.date);
+    return new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    );
+  });
 
   const fetchMaintenances = async () => {
     try {
@@ -108,7 +108,6 @@ const maintenanceDates = maintenances.map((m) => {
             location: roomName,
             device: deviceName,
             status: m.status?.toLowerCase(),
-
           };
         })
       );
@@ -193,17 +192,22 @@ const maintenanceDates = maintenances.map((m) => {
             <TouchableOpacity
               key={m.id}
               onPress={() => {
+                if (deletingId === m.id) return;
                 setSelectedMaintenanceId(m.id);
                 setEditModalVisible(true);
               }}
+              disabled={deletingId === m.id}
             >
+
               <Maintenance_Card
                 title={m.title}
                 responsible={m.responsible}
                 location={m.location}
                 device={m.device}
                 status={m.status}
+                isDeleting={deletingId === m.id} // 👈 aquí pasas la prop
               />
+
             </TouchableOpacity>
           ))
         )}
@@ -244,7 +248,8 @@ const maintenanceDates = maintenances.map((m) => {
         visible={editModalVisible}
         maintenanceId={selectedMaintenanceId}
         onClose={() => setEditModalVisible(false)}
-        onSuccess={fetchMaintenances} // 🔄 Aquí actualizas los datos al cerrar
+        onSuccess={fetchMaintenances}
+        setDeletingId={setDeletingId}
       />
     </View>
   );

@@ -7,7 +7,8 @@ interface Props {
   responsible: string;
   location: string;
   device: string;
-  status: 'pending' | 'completed' | 'cancelled'; // ✅ incluye 'cancelled'
+  status: 'pending' | 'completed' | 'cancelled';
+  isDeleting?: boolean; // 👈 nueva prop opcional
 }
 
 
@@ -17,9 +18,11 @@ export default function Maintenance_Card({
   location,
   device,
   status,
+  isDeleting
 }: Props) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { opacity: isDeleting ? 0.5 : 1 }]}>
+
       <View style={styles.row}>
         <Text style={styles.title}>{title}</Text>
         <Text

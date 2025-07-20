@@ -133,6 +133,17 @@ export default function Edit_Maintenance_Modal({
   try {
     setLoading(true);
 
+    // 1. Cambiar a in_progress
+    await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status: 'in_progress' }),
+    });
+
+    // 2. Subir descripción + imagen
     const formData = new FormData();
     formData.append('description', description);
 
@@ -159,27 +170,7 @@ export default function Edit_Maintenance_Modal({
 
     if (!putRes.ok) throw new Error('Error al subir descripción o imagen');
 
-    if (status === 'completed') {
-      Toast.show({
-        type: 'success',
-        text1: 'Modificación guardada',
-        text2: 'El mantenimiento fue actualizado correctamente.',
-      });
-      onSuccess?.();
-      onClose();
-      return;
-    }
-
-    // Si no está completado, seguimos con in_progress y completed
-    await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status: 'in_progress' }),
-    });
-
+    // 3. Cambiar a completed
     const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
       method: 'PATCH',
       headers: {
@@ -201,7 +192,6 @@ export default function Edit_Maintenance_Modal({
     setLoading(false);
   }
 };
-
 
 
   const handleCancel = async () => {
