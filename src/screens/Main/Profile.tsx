@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   Platform,
-  StatusBar
+  StatusBar,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import EditFieldModal from '../modales/EditfieldModal';
@@ -102,12 +102,11 @@ export default function Profile() {
         <Text style={styles.title}>Mi Perfil</Text>
         {isMobile && (
           <TouchableOpacity onPress={handle_Logout} style={styles.logoutBtn}>
-            <Ionicons name="log-out-outline" size={22} color="#203D7F" />
+            <Text style={styles.logoutText}>Cerrar sesión</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Datos personales */}
       <View style={styles.row}>
         <View style={styles.inputWrapper}>
           <Text style={styles.label}>Nombre</Text>
@@ -141,40 +140,55 @@ export default function Profile() {
         </TouchableOpacity>
       </View>
 
-      {/* Tabla de usuarios */}
       {profile.role === 'admin' && users && (
-        <View style={{ marginTop: 40, width: '100%' }}>
+        <View style={{ marginTop: 40, minWidth: 300, }}>
           <Text style={styles.title}>Usuarios Registrados</Text>
           <View style={{ marginBottom: 40 }}></View>
 
-          <View style={styles.tableHeader}>
-            <Text style={[styles.col, styles.th]}>Nombre</Text>
-            <Text style={[styles.col, styles.th]}>Correo</Text>
-            <Text style={[styles.col, styles.th]}>Rol</Text>
-            <Text style={[styles.col, styles.th]}>Estatus</Text>
-            <Text style={[styles.col, styles.th]}>Acciones</Text>
-          </View>
+          {isMobile ? (
+            users.map(user => (
+              <View key={user.id} style={styles.card}>
+                <Text style={styles.cardTitle}>{user.name || 'Sin nombre'}</Text>
+                <Text style={styles.cardText}>Correo: {user.email}</Text>
+                <Text style={styles.cardText}>Rol: {user.role}</Text>
+                <Text style={styles.cardText}>Estatus: {user.status || 'N/A'}</Text>
+                <TouchableOpacity onPress={() => openEditUserModal(user)}>
+                  <Ionicons name="create-outline" size={20} color="#203D7F" />
+                </TouchableOpacity>
+              </View>
+            ))
+          ) : (
+            <>
+              <View style={styles.tableHeader}>
+                <Text style={[styles.col, styles.th]}>Nombre</Text>
+                <Text style={[styles.col, styles.th]}>Correo</Text>
+                <Text style={[styles.col, styles.th]}>Rol</Text>
+                <Text style={[styles.col, styles.th]}>Estatus</Text>
+                <Text style={[styles.col, styles.th]}>Acciones</Text>
+              </View>
 
-          {users.map((user, index) => (
-            <View
-              key={user.id}
-              style={[
-                styles.tableRow,
-                index % 2 === 0 ? styles.rowEven : styles.rowOdd,
-                hoveredIndex === index && styles.rowHovered,
-              ]}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-            >
-              <Text style={styles.col}>{user.name ?? ''}</Text>
-              <Text style={styles.col}>{user.email}</Text>
-              <Text style={styles.col}>{user.role}</Text>
-              <Text style={styles.col}>{user.status ?? ''}</Text>
-              <TouchableOpacity style={styles.col} onPress={() => openEditUserModal(user)}>
-                <Ionicons name="create-outline" size={18} color="#203D7F" />
-              </TouchableOpacity>
-            </View>
-          ))}
+              {users.map((user, index) => (
+                <View
+                  key={user.id}
+                  style={[
+                    styles.tableRow,
+                    index % 2 === 0 ? styles.rowEven : styles.rowOdd,
+                    hoveredIndex === index && styles.rowHovered,
+                  ]}
+                  onMouseEnter={() => setHoveredIndex(index)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                >
+                  <Text style={styles.col}>{user.name ?? ''}</Text>
+                  <Text style={styles.col}>{user.email}</Text>
+                  <Text style={styles.col}>{user.role}</Text>
+                  <Text style={styles.col}>{user.status ?? ''}</Text>
+                  <TouchableOpacity onPress={() => openEditUserModal(user)}>
+                    <Ionicons name="create-outline" size={18} color="#203D7F" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </>
+          )}
         </View>
       )}
 
@@ -236,6 +250,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#203D7F',
   },
+  logoutText: {
+    color: '#1a365d',
+    fontWeight: '600',
+    fontSize: 14,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,6 +285,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#ccc',
     paddingBottom: 10,
     marginBottom: 10,
+    width: '100%',
   },
   tableRow: {
     flexDirection: 'row',
@@ -288,5 +308,27 @@ const styles = StyleSheet.create({
   },
   rowHovered: {
     backgroundColor: '#e9f1fb',
+  },
+  card: {
+    backgroundColor: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+    elevation: 2,
+  
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  cardText: {
+    fontSize: 14,
+    marginBottom: 2,
+    color: '#444',
   },
 });
