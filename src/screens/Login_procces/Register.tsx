@@ -26,7 +26,8 @@ type Props = {
 };
 
 export default function Register({ navigation }: Props) {
-  const [full_name, setFullName] = useState('');
+  const [name, setName] = useState('');
+  const [last_name, set_last_name] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -39,7 +40,7 @@ export default function Register({ navigation }: Props) {
   const handle_Register = async () => {
     setError('');
 
-    if (!full_name || !email || !password || !confirmPassword) {
+    if (!name ||!last_name || !email || !password || !confirmPassword) {
       setError('Todos los campos son obligatorios');
       return;
     }
@@ -72,7 +73,8 @@ export default function Register({ navigation }: Props) {
         body: JSON.stringify({
           email,
           password,
-          full_name: full_name || null,
+          name: name || null,
+          last_name: last_name || null,
         }),
       });
 
@@ -106,12 +108,27 @@ export default function Register({ navigation }: Props) {
         <View style={webStyles.leftPanel}>
           <Text style={webStyles.title}>Empiece ahora!</Text>
 
-          <Text style={webStyles.label}>Nombre</Text>
-          <Web_input
-            placeholder="Ingresar nombre"
-            value={full_name}
-            onChangeText={setFullName}
-          />
+          <View style={webStyles.name_row}>
+            <View style={webStyles.name_half}>
+              <Text style={webStyles.label}>Nombre</Text>
+              <Web_input
+                placeholder="Ingresar nombre"
+                value={name}
+                onChangeText={setName}
+              />
+            </View>
+
+            <View style={webStyles.name_half}>
+              <Text style={webStyles.label}>Apellidos</Text>
+              <Web_input
+                placeholder="Ingresar apellidos"
+                value={last_name}
+                onChangeText={set_last_name}
+              />
+            </View>
+          </View>
+
+
 
           <Text style={webStyles.label}>Email</Text>
           <Web_input
@@ -181,9 +198,15 @@ export default function Register({ navigation }: Props) {
         iconLeft={<Ionicons name="mail" size={20} color="#757575" />}
       />
       <Rounded_Input
-        placeholder="Nombre completo"
-        value={full_name}
-        onChangeText={setFullName}
+        placeholder="Nombre "
+        value={name}
+        onChangeText={setName}
+        iconLeft={<Ionicons name="person" size={20} color="#757575" />}
+      />
+            <Rounded_Input
+        placeholder="Apellidos"
+        value={last_name}
+        onChangeText={set_last_name}
         iconLeft={<Ionicons name="person" size={20} color="#757575" />}
       />
       <Rounded_Input
@@ -222,6 +245,16 @@ const webStyles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
   },
+  name_row: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  gap: 20, // si usas React Native Web >= 0.72
+},
+
+name_half: {
+  width: '48%', // o '50%' si no usas gap
+},
+
   leftPanel: {
     flex: 1,
     padding: 50,
