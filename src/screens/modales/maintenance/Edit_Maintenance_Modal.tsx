@@ -133,15 +133,17 @@ export default function Edit_Maintenance_Modal({
   try {
     setLoading(true);
 
-    // 1. Cambiar a in_progress
-    await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status: 'in_progress' }),
-    });
+    if (status !== 'completed') {
+      // 1. Cambiar a in_progress
+      await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: 'in_progress' }),
+      });
+    }
 
     // 2. Subir descripción + imagen
     const formData = new FormData();
@@ -170,19 +172,25 @@ export default function Edit_Maintenance_Modal({
 
     if (!putRes.ok) throw new Error('Error al subir descripción o imagen');
 
-    // 3. Cambiar a completed
-    const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status: 'completed' }),
-    });
+    if (status !== 'completed') {
+      // 3. Cambiar a completed
+      const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: 'completed' }),
+      });
 
-    if (!finalRes.ok) throw new Error('Error al marcar como completado');
+      if (!finalRes.ok) throw new Error('Error al marcar como completado');
 
-    Toast.show({ type: 'success', text1: 'Mantenimiento completado' });
+      Toast.show({ type: 'success', text1: 'Mantenimiento completado' });
+    } else {
+      // Ya estaba completado, solo fue edición
+      Toast.show({ type: 'success', text1: 'Cambios guardados correctamente' });
+    }
+
     onSuccess?.();
     onClose();
   } catch (error) {
