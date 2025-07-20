@@ -91,10 +91,13 @@ export default function Login_with({ navigation }: Props) {
           setError('Email o contraseña incorrectos');
         } else if (response.status === 404) {
           setError('Usuario no encontrado');
+        } else if (data.code === 'ACCOUNT_PENDING') {
+          setError('Tu cuenta aún no ha sido aprobada por un administrador.');
         } else {
           setError(data.message || 'Error desconocido. Intenta de nuevo.');
         }
       }
+
     } catch (err) {
       console.error('Error con el servidor:', err);
       setError('No se pudo conectar con el servidor. Revisa tu conexión.');
