@@ -43,11 +43,29 @@ export default function Maintenance() {
 
   const { token } = useAuth();
 
-  const filteredMaintenances = maintenances.filter((m) =>
-    isSameDay(new Date(m.date), selectedDate)
+const isSameLocalDay = (dateStr: string, selected: Date) => {
+  const [year, month, day] = dateStr.slice(0, 10).split('-').map(Number);
+  const d = new Date(selected);
+  return (
+    d.getFullYear() === year &&
+    d.getMonth() === month - 1 &&
+    d.getDate() === day
   );
+};
 
-  const maintenanceDates = maintenances.map((m) => m.date);
+const filteredMaintenances = maintenances.filter((m) =>
+  isSameLocalDay(m.date, selectedDate)
+);
+
+const maintenanceDates = maintenances.map((m) => {
+  const date = new Date(m.date);
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+});
+
 
   const fetchMaintenances = async () => {
     try {

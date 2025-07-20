@@ -7,7 +7,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
-  TextInput,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
@@ -18,7 +17,7 @@ import Toast from 'react-native-toast-message';
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onSave: (data: { date: string; device_id: string; responsible_id: string }) => void;
+  onSave: (data: { date: string; device_id: string; responsible_id: string }) => Promise<void>;
 }
 
 export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Props) {
@@ -72,32 +71,46 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   }, [visible]);
 
   const handleSave = async () => {
-    if (!selectedDevice || !responsibleId) return;
-
     setSaving(true);
-    const adjustedDate = new Date(date);
-    adjustedDate.setHours(12, 0, 0, 0);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selected = new Date(date);
+    selected.setHours(0, 0, 0, 0);
+
+    if (selected < today) {
+      Toast.show({
+        type: 'error',
+        text1: 'Fecha inválida',
+        text2: 'No puedes seleccionar una fecha anterior a hoy',
+        position: 'top',
+      });
+      setSaving(false);
+      return;
+    }
 
     try {
       await onSave({
-        date: adjustedDate.toISOString(),
+        date: date.toISOString(),
         device_id: selectedDevice,
         responsible_id: responsibleId,
       });
 
       Toast.show({
         type: 'success',
-        text1: '¡Mantenimiento guardado!',
-        position: 'bottom',
+        text1: 'Mantenimiento guardado',
+        position: 'top',
       });
 
       onClose();
-    } catch (err) {
+    } catch (error: any) {
+      console.error('Error al guardar mantenimiento:', error);
+
       Toast.show({
         type: 'error',
         text1: 'Error al guardar',
-        text2: 'Intenta de nuevo más tarde',
-        position: 'bottom',
+        text2: error?.message || 'Error desconocido',
+        position: 'top',
       });
     } finally {
       setSaving(false);
@@ -110,38 +123,37 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         <View style={styles.modal}>
           <Text style={styles.title}>Nuevo mantenimiento</Text>
 
-          {/* Date Picker */}
-            <Text style={styles.label}>Fecha:</Text>
-            {Platform.OS === 'web' ? (
-              <View style={styles.inputWrapper}>
-                <input
-                  type="date"
-                  value={date.toISOString().split('T')[0]}
-                  onChange={(e) => setDate(new Date(e.target.value))}
-                  style={styles.webInput}
+          {/* Fecha */}
+          <Text style={styles.label}>Fecha:</Text>
+          {Platform.OS === 'web' ? (
+            <View style={styles.inputWrapper}>
+              <input
+                type="date"
+                value={date.toISOString().split('T')[0]}
+                onChange={(e) => setDate(new Date(e.target.value))}
+                style={styles.webInput}
+              />
+            </View>
+          ) : (
+            <>
+              <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.inputBox}>
+                <Text>{date.toDateString()}</Text>
+              </TouchableOpacity>
+              {showPicker && (
+                <DateTimePicker
+                  value={date}
+                  mode="date"
+                  display="default"
+                  onChange={(_, selectedDate) => {
+                    setShowPicker(false);
+                    if (selectedDate) setDate(selectedDate);
+                  }}
                 />
-              </View>
-            ) : (
-              <>
-                <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.inputBox}>
-                  <Text>{date.toDateString()}</Text>
-                </TouchableOpacity>
-                {showPicker && (
-                  <DateTimePicker
-                    value={date}
-                    mode="date"
-                    display="default"
-                    onChange={(_, selectedDate) => {
-                      setShowPicker(false);
-                      if (selectedDate) setDate(selectedDate);
-                    }}
-                  />
-                )}
-              </>
-            )}
+              )}
+            </>
+          )}
 
-
-          {/* Device Picker */}
+          {/* Dispositivo */}
           <Text style={styles.label}>Dispositivo:</Text>
           {loading ? (
             <ActivityIndicator />
@@ -150,11 +162,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
               <Picker
                 selectedValue={selectedDevice}
                 onValueChange={(itemValue) => setSelectedDevice(itemValue)}
-                style={
-                  Platform.OS === 'web'
-                    ? styles.pickerWeb
-                    : styles.pickerMobile
-                }
+                style={Platform.OS === 'web' ? styles.pickerWeb : styles.pickerMobile}
               >
                 {devices.map((device) => (
                   <Picker.Item
@@ -167,10 +175,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
             </View>
           )}
 
-
-            {/* Device Picker */}
-
-
+          {/* Botones */}
           <View style={styles.buttonRow}>
             <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
               <Text style={styles.buttonText}>Cancelar</Text>
@@ -223,17 +228,16 @@ const styles = StyleSheet.create({
     marginTop: 5,
     fontSize: 16,
   },
-pickerBox: {
-  width: '100%',
-  marginTop: 5,
-  height: Platform.OS === 'web' ? 44 : undefined,
-  borderRadius: 10,
-  borderWidth: Platform.OS === 'web' ? 1 : 0,
-  borderColor: '#ccc',
-  overflow: 'hidden',
-  justifyContent: 'center',
-},
-
+  pickerBox: {
+    width: '100%',
+    marginTop: 5,
+    height: Platform.OS === 'web' ? 44 : undefined,
+    borderRadius: 10,
+    borderWidth: Platform.OS === 'web' ? 1 : 0,
+    borderColor: '#ccc',
+    overflow: 'hidden',
+    justifyContent: 'center',
+  },
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -258,48 +262,43 @@ pickerBox: {
     fontSize: 15,
   },
   webInput: {
-  width: '100%',
-  height: 44,
-  borderRadius: 10,
-  border: '1px solid #ccc',
-  padding: '10px 12px',
-  fontSize: 16,
-  fontFamily: 'arial',
-  boxSizing: 'border-box',
-},
-
-inputWrapper: {
-  width: '100%',
-  marginTop: 5,
-},
-pickerWrapper: {
-  width: '100%',
-  marginTop: 5,
-},
-
-pickerWeb: {
-  width: '100%',
-  height: 44,
-  borderRadius: 8,
-  border: '1px solid #ccc',
-  paddingHorizontal: 12,
-  fontSize: 16,
-  backgroundColor: 'white',
-  appearance: 'none', // oculta el sistema nativo y deja usar tu estilo
-  backgroundImage: `url("data:image/svg+xml,%3Csvg fill='gray' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")`,
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right 10px center',
-  backgroundSize: 16,
-},
-
-pickerMobile: {
-  borderWidth: 1,
-  borderColor: '#ccc',
-  borderRadius: 8,
-  height: 64,
-  paddingHorizontal: 10,
-  paddingTop:10
-},
-
-
+    width: '100%',
+    height: 44,
+    borderRadius: 10,
+    border: '1px solid #ccc',
+    padding: '10px 12px',
+    fontSize: 16,
+    fontFamily: 'arial',
+    boxSizing: 'border-box',
+  },
+  inputWrapper: {
+    width: '100%',
+    marginTop: 5,
+  },
+  pickerWrapper: {
+    width: '100%',
+    marginTop: 5,
+  },
+  pickerWeb: {
+    width: '100%',
+    height: 44,
+    borderRadius: 8,
+    border: '1px solid #ccc',
+    paddingHorizontal: 12,
+    fontSize: 16,
+    backgroundColor: 'white',
+    appearance: 'none',
+    backgroundImage: `url("data:image/svg+xml,%3Csvg fill='gray' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")`,
+    backgroundRepeat: 'no-repeat',
+    backgroundPosition: 'right 10px center',
+    backgroundSize: 16,
+  },
+  pickerMobile: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    height: 64,
+    paddingHorizontal: 10,
+    paddingTop: 10,
+  },
 });

@@ -8,8 +8,9 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { format, getDaysInMonth, parseISO } from 'date-fns';
+import { format, getDaysInMonth, parseISO,isSameDay, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
+
 
 interface Props {
   selectedDate: Date;
@@ -36,43 +37,48 @@ export default function CalendarScroller({
     d1.getMonth() === d2.getMonth() &&
     d1.getFullYear() === d2.getFullYear();
 
-  const renderItem = ({ item: day }: { item: number }) => {
-    const date = getDateForDay(day);
-    const isSelected = isSameDay(date, selectedDate);
-    const hasMaintenance = maintenanceDates.some((d) =>
-      isSameDay(parseISO(d), date)
-    );
+const renderItem = ({ item: day }: { item: number }) => {
+  const date = getDateForDay(day);
+  const isSelected = isSameDay(date, selectedDate);
+  const hasMaintenance = maintenanceDates.some((d) => {
+  const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
+  return isSameDay(startOfDay(dateToCompare), startOfDay(date));
+});
 
-    const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
 
-    return (
-      <TouchableOpacity
+
+
+  const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.dayContainer,
+        isSelected && styles.selectedDayContainer,
+      ]}
+      onPress={() => onSelectDate(date)}
+    >
+      <Text
         style={[
-          styles.dayContainer,
-          isSelected && styles.selectedDayContainer,
+          styles.dayLetter,
+          isSelected && styles.selectedDayText,
         ]}
-        onPress={() => onSelectDate(date)}
       >
-        <Text
-          style={[
-            styles.dayLetter,
-            isSelected && styles.selectedDayText,
-          ]}
-        >
-          {dayLetter}
-        </Text>
-        <Text
-          style={[
-            styles.dayText,
-            isSelected && styles.selectedDayText,
-          ]}
-        >
-          {day}
-        </Text>
-        {hasMaintenance && <View style={styles.dot} />}
-      </TouchableOpacity>
-    );
-  };
+        {dayLetter}
+      </Text>
+      <Text
+        style={[
+          styles.dayText,
+          isSelected && styles.selectedDayText,
+        ]}
+      >
+        {day}
+      </Text>
+      {hasMaintenance && <View style={styles.dot} />}
+    </TouchableOpacity>
+  );
+};
+
 
   return (
     <View style={{ marginBottom: 12 }}>
