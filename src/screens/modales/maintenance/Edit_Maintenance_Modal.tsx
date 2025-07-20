@@ -1,5 +1,5 @@
 // src/components/maintenance/Edit_Maintenance_Modal.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,17 +7,22 @@ import {
   TextInput,
   TouchableOpacity,
   Image,
+  Alert,
   Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Toast from 'react-native-toast-message';
-import { MAINTENANCE_URL } from '@env';
+import { MAINTENANCE_URL, DEVICE_URL } from '@env';
 import { useAuth } from '../../../context/Auth_Context';
+import { Ionicons } from '@expo/vector-icons';
+import Confirm_Delete_Modal from '../../../components/shared/Confirm_Delete_Modal';
 
 interface Props {
   visible: boolean;
   onClose: () => void;
   maintenanceId: string | null;
+  deviceId: string | null;
+  date: string | null;
   onSuccess?: () => void;
 }
 
@@ -25,30 +30,148 @@ export default function Edit_Maintenance_Modal({
   visible,
   onClose,
   maintenanceId,
+  deviceId,
+  date,
   onSuccess,
 }: Props) {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [deviceName, setDeviceName] = useState('');
+  const [status, setStatus] = useState<string | null>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const { token } = useAuth();
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: true,
-      quality: 0.5,
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-    });
+  useEffect(() => {
+    if (deviceId && token) {
+      fetch(`${DEVICE_URL}/api/devices/${deviceId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.data?.name) {
+            setDeviceName(data.data.name);
+          }
+        })
+        .catch((err) => console.error('Error fetching device name:', err));
+    }
+  }, [deviceId, token]);
 
-    if (!result.canceled) {
-      setImage(result.assets[0].uri);
+  useEffect(() => {
+    if (!visible) {
+      setDescription('');
+      setImage(null);
+      setStatus(null);
+    }
+    if (visible && maintenanceId && token) {
+      fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.status) setStatus(data.status);
+          if (data.description) setDescription(data.description);
+          if (data.damage_image) setImage(data.damage_image);
+        })
+        .catch((err) => console.error('Error fetching maintenance details:', err));
+    }
+  }, [visible, maintenanceId, token]);
+
+  const pickImageWeb = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+
+    input.onchange = (event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          setImage(e.target?.result as string);
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+
+    input.click();
+  };
+
+  const pickImageMobile = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') return;
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: true,
+        quality: 0.5,
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setImage(result.assets[0].uri);
+      }
+    } catch (err) {
+      console.error('Error picking image:', err);
+      Alert.alert('Error', 'No se pudo seleccionar la imagen');
     }
   };
 
-  const handleComplete = async () => {
+  const pickImage = () => {
+    if (Platform.OS === 'web') {
+      pickImageWeb();
+    } else {
+      pickImageMobile();
+    }
+  };
+
+ const handleComplete = async () => {
+  if (!description || !image || !maintenanceId) return;
+
   try {
-    // 1. Cambiar a "in_progress"
-    const res1 = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append('description', description);
+
+    if (Platform.OS === 'web') {
+      const response = await fetch(image!);
+      const blob = await response.blob();
+      const filename = image!.split('/').pop() || 'image.jpg';
+      formData.append('damage_image', blob, filename);
+    } else {
+      formData.append('damage_image', {
+        uri: image!,
+        type: 'image/jpeg',
+        name: 'photo.jpg',
+      } as any);
+    }
+
+    const putRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (!putRes.ok) throw new Error('Error al subir descripción o imagen');
+
+    if (status === 'completed') {
+      Toast.show({
+        type: 'success',
+        text1: 'Modificación guardada',
+        text2: 'El mantenimiento fue actualizado correctamente.',
+      });
+      onSuccess?.();
+      onClose();
+      return;
+    }
+
+    // Si no está completado, seguimos con in_progress y completed
+    await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -57,13 +180,7 @@ export default function Edit_Maintenance_Modal({
       body: JSON.stringify({ status: 'in_progress' }),
     });
 
-    if (!res1.ok) throw new Error('Error al cambiar a in_progress');
-
-    // 2. Esperar un poco (opcional, por si el backend necesita tiempo)
-    await new Promise((resolve) => setTimeout(resolve, 200)); // 200ms
-
-    // 3. Cambiar a "completed"
-    const res2 = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+    const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -72,25 +189,23 @@ export default function Edit_Maintenance_Modal({
       body: JSON.stringify({ status: 'completed' }),
     });
 
-    if (!res2.ok) throw new Error('Error al cambiar a completed');
+    if (!finalRes.ok) throw new Error('Error al marcar como completado');
 
-    Toast.show({
-      type: 'success',
-      text1: 'Mantenimiento completado',
-    });
-
-    onSuccess(); // 🔄 refrescar pantalla
-    onClose();   // ❌ cerrar modal
+    Toast.show({ type: 'success', text1: 'Mantenimiento completado' });
+    onSuccess?.();
+    onClose();
   } catch (error) {
     console.error(error);
     Alert.alert('Error', 'No se pudo completar el mantenimiento');
+  } finally {
+    setLoading(false);
   }
 };
 
 
+
   const handleCancel = async () => {
     if (!maintenanceId) return;
-
     try {
       setLoading(true);
       const res = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/cancel`, {
@@ -99,27 +214,42 @@ export default function Edit_Maintenance_Modal({
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          reason: description || 'Sin motivo especificado',
-        }),
+        body: JSON.stringify({ reason: description || 'Sin motivo especificado' }),
       });
-
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || 'Error al cancelar');
 
-      Toast.show({
-        type: 'success',
-        text1: 'Mantenimiento cancelado',
+      Toast.show({ type: 'success', text1: 'Mantenimiento cancelado' });
+      onClose();
+      onSuccess?.();
+    } catch (err) {
+      console.error(err);
+      Toast.show({ type: 'error', text1: 'Error', text2: 'No se pudo cancelar el mantenimiento' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!maintenanceId) return;
+
+    try {
+      setLoading(true);
+      const res = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       });
 
+      if (!res.ok) throw new Error('Error al eliminar');
+
+      Toast.show({ type: 'success', text1: 'Mantenimiento eliminado' });
       onClose();
       onSuccess?.();
     } catch (err) {
       console.error(err);
       Toast.show({
         type: 'error',
-        text1: 'Error',
-        text2: 'No se pudo cancelar el mantenimiento',
+        text1: 'Error al eliminar mantenimiento',
       });
     } finally {
       setLoading(false);
@@ -127,7 +257,7 @@ export default function Edit_Maintenance_Modal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal visible={visible} transparent animationType="fade">
       <View style={{ flex: 1, backgroundColor: '#00000088', justifyContent: 'center' }}>
         <View
           style={{
@@ -138,11 +268,26 @@ export default function Edit_Maintenance_Modal({
             maxWidth: 500,
             alignSelf: 'center',
             width: '90%',
+            opacity: loading ? 0.4 : 1,
+            pointerEvents: loading ? 'none' : 'auto',
           }}
         >
-          <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>
-            Editar mantenimiento
-          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            {status !== 'completed' ? (
+              <TouchableOpacity onPress={() => setShowConfirm(true)}>
+                <Ionicons name="trash" size={22} color="red" />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 22 }} />
+            )}
+            <View style={{ alignItems: 'center', flex: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: 'bold' }}>{deviceName}</Text>
+              <Text style={{ color: '#6c757d', fontSize: 14 }}>{date ? new Date(date).toLocaleDateString() : ''}</Text>
+            </View>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={24} color="#000" />
+            </TouchableOpacity>
+          </View>
 
           <TextInput
             placeholder="Descripción o motivo"
@@ -155,6 +300,7 @@ export default function Edit_Maintenance_Modal({
               borderRadius: 8,
               padding: 10,
               height: 100,
+              marginTop: 16,
               marginBottom: 12,
               textAlignVertical: 'top',
             }}
@@ -164,7 +310,7 @@ export default function Edit_Maintenance_Modal({
             onPress={pickImage}
             style={{
               backgroundColor: '#e2e6ea',
-              padding: 12,
+              paddingVertical: 12,
               borderRadius: 8,
               alignItems: 'center',
               marginBottom: 12,
@@ -176,21 +322,17 @@ export default function Edit_Maintenance_Modal({
           {image && (
             <Image
               source={{ uri: image }}
-              style={{
-                width: '100%',
-                height: 150,
-                borderRadius: 8,
-                marginBottom: 12,
-              }}
+              style={{ width: '100%', height: 150, borderRadius: 8, marginBottom: 12 }}
             />
           )}
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {status !== 'completed' && (
             <TouchableOpacity
               disabled={loading}
-              onPress={handleComplete}
+              onPress={handleCancel}
               style={{
-                backgroundColor: '#1a365d',
+                backgroundColor: loading ? '#ccc' : '#dc3545',
                 padding: 10,
                 borderRadius: 8,
                 flex: 1,
@@ -198,14 +340,16 @@ export default function Edit_Maintenance_Modal({
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: 'white' }}>Marcar como hecho</Text>
+              <Text style={{ color: 'white' }}>{loading ? 'Cargando...' : 'Cancelar mantenimiento'}</Text>
             </TouchableOpacity>
+          )}
+
 
             <TouchableOpacity
-              disabled={loading}
-              onPress={handleCancel}
+              disabled={loading || !description || !image}
+              onPress={handleComplete}
               style={{
-                backgroundColor: '#dc3545',
+                backgroundColor: loading || !description || !image ? '#ccc' : '#1a365d',
                 padding: 10,
                 borderRadius: 8,
                 flex: 1,
@@ -213,18 +357,28 @@ export default function Edit_Maintenance_Modal({
                 alignItems: 'center',
               }}
             >
-              <Text style={{ color: 'white' }}>Cancelar</Text>
+              <Text style={{ color: 'white' }}>
+                {loading
+                  ? 'Cargando...'
+                  : status === 'completed'
+                  ? 'Confirmar modificación'
+                  : 'Completar'}
+              </Text>
+
             </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            onPress={onClose}
-            style={{ marginTop: 16, alignItems: 'center' }}
-          >
-            <Text style={{ color: '#6c757d' }}>Cerrar</Text>
-          </TouchableOpacity>
         </View>
       </View>
+      <Confirm_Delete_Modal
+        visible={showConfirm}
+        title="¿Eliminar mantenimiento?"
+        message="Esta acción no se puede deshacer"
+        onCancel={() => setShowConfirm(false)}
+        onConfirm={async () => {
+          setShowConfirm(false);
+          await handleDelete();
+        }}
+      />
     </Modal>
   );
 }
