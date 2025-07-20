@@ -1,3 +1,4 @@
+// maintenance.tsx
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -13,6 +14,7 @@ import { format, isSameDay } from 'date-fns';
 import CalendarScroller from '../../components/maintenance/CalendarScroller';
 import MonthSelectorModal from '../../components/maintenance/MonthSelectorModal';
 import AddMaintenanceModal from '../../screens/modales/maintenance/Add_Maintenance_Modal';
+import EditMaintenanceModal from '../../screens/modales/maintenance/Edit_Maintenance_Modal';
 import Maintenance_Card from '../../components/maintenance/Maintenance_Card';
 import { useAuth } from '../../context/Auth_Context';
 import { MAINTENANCE_URL, DEVICES_URL, USERS_URL } from '@env';
@@ -24,7 +26,7 @@ interface MaintenanceItem {
   responsible: string;
   location: string;
   device: string;
-  status: 'pending' | 'completed';
+  status: 'pending' | 'completed' | 'cancelled';
 }
 
 export default function Maintenance() {
@@ -36,6 +38,8 @@ export default function Maintenance() {
   const [maintenances, setMaintenances] = useState<MaintenanceItem[]>([]);
   const [showMonthModal, setShowMonthModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
 
   const { token } = useAuth();
 
@@ -85,7 +89,8 @@ export default function Maintenance() {
             responsible: userEmail,
             location: roomName,
             device: deviceName,
-            status: m.status,
+            status: m.status?.toLowerCase(),
+
           };
         })
       );
@@ -107,7 +112,7 @@ export default function Maintenance() {
     responsible_id: string;
   }) => {
     try {
-      const res = await fetch(`${MAINTENANCE_URL}/maintenance`, {
+      const res = await fetch(`${MAINTENANCE_URL}/maintenance/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -167,14 +172,21 @@ export default function Maintenance() {
           </Text>
         ) : (
           filteredMaintenances.map((m) => (
-            <Maintenance_Card
+            <TouchableOpacity
               key={m.id}
-              title={m.title}
-              responsible={m.responsible}
-              location={m.location}
-              device={m.device}
-              status={m.status}
-            />
+              onPress={() => {
+                setSelectedMaintenanceId(m.id);
+                setEditModalVisible(true);
+              }}
+            >
+              <Maintenance_Card
+                title={m.title}
+                responsible={m.responsible}
+                location={m.location}
+                device={m.device}
+                status={m.status}
+              />
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
@@ -208,6 +220,13 @@ export default function Maintenance() {
         visible={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSave={handleAddMaintenance}
+      />
+
+      <EditMaintenanceModal
+        visible={editModalVisible}
+        maintenanceId={selectedMaintenanceId}
+        onClose={() => setEditModalVisible(false)}
+        onSuccess={fetchMaintenances} // 🔄 Aquí actualizas los datos al cerrar
       />
     </View>
   );
