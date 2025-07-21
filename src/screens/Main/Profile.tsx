@@ -13,10 +13,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import EditFieldModal from '../modales/profile/EditfieldModal';
 import EditUserModal from '../modales/profile/Edit_user';
+import ConfirmLogoutModal from '../modales/profile/Confirm_Logout';
 import { useAuth } from '../../context/Auth_Context';
 import { USERS_URL } from '@env';
 import * as SecureStore from 'expo-secure-store';
 import { useNavigation } from '@react-navigation/native';
+import Toast from 'react-native-toast-message';
 
 interface User {
   id: string;
@@ -40,6 +42,7 @@ export default function Profile() {
   const [editUserModalVisible, setEditUserModalVisible] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
@@ -81,6 +84,13 @@ export default function Profile() {
       index: 0,
       routes: [{ name: 'Login' }],
     });
+
+                  Toast.show({
+                    type: 'success',
+                    text1: 'Nos vemos pronto 0_0',
+                    text2: 'Has cerrado session con exito',
+                    position: 'top',
+                  });
   };
 
   const openEditUserModal = (user: User) => {
@@ -101,9 +111,9 @@ export default function Profile() {
         <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
         <Text style={styles.title}>Mi Perfil</Text>
         {isMobile && (
-          <TouchableOpacity onPress={handle_Logout} style={styles.logoutBtn}>
-            <Text style={styles.logoutText}>Cerrar sesión</Text>
-          </TouchableOpacity>
+        <TouchableOpacity onPress={() => setShowLogoutModal(true)} style={styles.logoutBtn}>
+          <Text style={styles.logoutText}>Logout</Text>
+        </TouchableOpacity>
         )}
       </View>
 
@@ -297,6 +307,12 @@ export default function Profile() {
           }}
         />
       )}
+
+      <ConfirmLogoutModal
+        visible={showLogoutModal}
+        onCancel={() => setShowLogoutModal(false)}
+        onConfirm={handle_Logout}
+      />
     </ScrollView>
   );
 }
