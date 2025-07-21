@@ -36,7 +36,7 @@ export default function Profile() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
-  const [fieldToEdit, setFieldToEdit] = useState<'name' | 'password' | 'last_name'| null>(null);
+  const [fieldToEdit, setFieldToEdit] = useState<'name' | 'password' | 'last_name'| 'email'|null>(null);
   const [editUserModalVisible, setEditUserModalVisible] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -140,12 +140,17 @@ export default function Profile() {
 
       <View style={styles.row}>
         <View style={styles.inputWrapper}>
-          <Text style={styles.label}>Correo</Text>
+          <Text style={styles.label}>Email</Text>
           <View style={styles.lineField}>
-            <Text style={styles.lineText}>{profile.email}</Text>
+            <Text style={styles.lineText}>{profile.email || ''}</Text>
           </View>
         </View>
+        <TouchableOpacity onPress={() => { setFieldToEdit('email'); setModalVisible(true); }}>
+          <Ionicons name="create-outline" size={20} color="#203D7F" />
+        </TouchableOpacity>
       </View>
+
+
 
       <View style={styles.row}>
         <View style={styles.inputWrapper}>
@@ -184,7 +189,18 @@ export default function Profile() {
                   <Text style={styles.col}>{user.last_name ?? ''}</Text>
                   <Text style={styles.col}>{user.email}</Text>
                   <Text style={styles.col}>{user.role}</Text>
-                  <Text style={[styles.col, { color: user.status === 'active' ? 'green' : 'red', fontWeight: 'bold' }]}> {user.status ?? ''} </Text>
+                  <Text style={[styles.col, {
+                                            backgroundColor:
+                                              user.status === 'active'
+                                                ? '#D3F9D8'
+                                                : user.status === 'rejected'
+                                                ? '#FFE0E0'
+                                                : '#F0F0F0',
+                                            paddingVertical: 4,
+                                            paddingHorizontal: 'auto',
+                                            borderRadius: 12,
+                                            textAlign:'center',
+                                          }]}> {user.status ?? ''} </Text>
                   <Text style={styles.col}>
                     <TouchableOpacity onPress={() => openEditUserModal(user)}>
                       <Ionicons name="create-outline" size={18} color="#203D7F" />
@@ -349,21 +365,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingVertical: 12,
     paddingHorizontal: 8,
+    textAlign:'center'
   },
   tableRow: {
     flexDirection: 'row',
     paddingVertical: 12,
     paddingHorizontal: 8,
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   col: {
     flex: 1,
-    paddingHorizontal: 4,
+    textAlign:'center'
   },
   th: {
     fontWeight: 'bold',
     color: '#444',
-    textAlign: 'left',
+
+    justifyContent:'center'
   },
   rowEven: {
     backgroundColor: '#ffffff',

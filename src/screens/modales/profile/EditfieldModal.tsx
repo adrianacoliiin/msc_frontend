@@ -16,7 +16,7 @@ import Toast from 'react-native-toast-message';
 interface Props {
   visible: boolean;
   onClose: () => void;
-  field: 'name' | 'last_name' | 'password';
+  field: 'name' | 'last_name' | 'password' | 'email';
   currentName?: string;
   currentLastName?: string;
   token: string;
@@ -25,13 +25,16 @@ interface Props {
 
 export default function EditFieldModal({ visible, onClose, field, currentName = '', currentLastName = '', token, onUpdate }: Props) {
   const isPassword = field === 'password';
+  const isEmail = field === 'email';
   const [value, setValue] = useState('');
   const [confirmValue, setConfirmValue] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (visible) {
-      setValue(field === 'name' ? currentName : field === 'last_name' ? currentLastName : '');
+      if (field === 'name') setValue(currentName);
+      else if (field === 'last_name') setValue(currentLastName);
+      else setValue('');
       setConfirmValue('');
       setError('');
     }
@@ -42,6 +45,11 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
     return regex.test(password);
   };
 
+  const validateEmail = (email: string) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+  };
+
   const handleSave = async () => {
     setError('');
 
@@ -50,13 +58,19 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
       return;
     }
 
-    if (isPassword && value !== confirmValue) {
-      setError('Las contraseñas no coinciden.');
-      return;
+    if (isPassword) {
+      if (value !== confirmValue) {
+        setError('Las contraseñas no coinciden.');
+        return;
+      }
+      if (!validatePassword(value)) {
+        setError('La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.');
+        return;
+      }
     }
 
-    if (isPassword && !validatePassword(value)) {
-      setError('La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.');
+    if (isEmail && !validateEmail(value)) {
+      setError('Correo inválido.');
       return;
     }
 
@@ -72,7 +86,9 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
             ? { password: value }
             : field === 'name'
             ? { name: value }
-            : { last_name: value }
+            : field === 'last_name'
+            ? { last_name: value }
+            : { email: value }
         ),
       });
 
@@ -86,15 +102,17 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
         onUpdate();
         onClose();
       } else {
+        setError(json.error || 'Intenta de nuevo');
         Toast.show({
           type: 'error',
           text1: 'Error al actualizar',
-          text2: json.message || 'Intenta de nuevo',
+          text2: json.error || 'Intenta de nuevo',
           position: 'top',
         });
       }
     } catch (err) {
       console.error(err);
+      setError('Error de red');
       Toast.show({
         type: 'error',
         text1: 'Error de red',
@@ -107,7 +125,7 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <View style={styles.modalContainer}>
-          <Text style={styles.title}>Editar {field === 'name' ? 'Nombre' : field === 'last_name' ? 'Apellido' : 'Contraseña'}</Text>
+          <Text style={styles.title}>Editar {field === 'name' ? 'Nombre' : field === 'last_name' ? 'Apellido' : field === 'password' ? 'Contraseña' : 'Correo'}</Text>
 
           {isPassword ? (
             <>
@@ -128,10 +146,12 @@ export default function EditFieldModal({ visible, onClose, field, currentName = 
             </>
           ) : (
             <TextInput
-              placeholder={`Nuevo ${field === 'name' ? 'nombre' : 'apellido'}`}
+              placeholder={`Nuevo ${field === 'name' ? 'nombre' : field === 'last_name' ? 'apellido' : 'correo'}`}
               style={styles.input}
               value={value}
               onChangeText={setValue}
+              keyboardType={isEmail ? 'email-address' : 'default'}
+              autoCapitalize={isEmail ? 'none' : 'sentences'}
             />
           )}
 
@@ -189,53 +209,32 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: 'left',
   },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 10,
-  },
-  cancelButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#1a365d',
-    borderRadius: 8,
-    maxHeight: 45,
-    width: 90,
-  },
-
   buttonsContainer: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  gap: 10,
-  marginTop: 20,
-},
-
-cancel: {
-  backgroundColor: '#e5e7eb',
-  paddingVertical: 12,
-  borderRadius: 8,
-  flex: 1,
-  alignItems: 'center',
-},
-
-cancelText: {
-  color: '#000',
-  fontWeight: '500',
-},
-
-save: {
-  backgroundColor: '#1a365d',
-  paddingVertical: 12,
-  borderRadius: 8,
-  flex: 1,
-  alignItems: 'center',
-},
-
-saveText: {
-  color: '#fff',
-  fontWeight: '500',
-},
-
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 20,
+  },
+  cancel: {
+    backgroundColor: '#e5e7eb',
+    paddingVertical: 12,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  cancelText: {
+    color: '#000',
+    fontWeight: '500',
+  },
+  save: {
+    backgroundColor: '#1a365d',
+    paddingVertical: 12,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  saveText: {
+    color: '#fff',
+    fontWeight: '500',
+  },
 });
