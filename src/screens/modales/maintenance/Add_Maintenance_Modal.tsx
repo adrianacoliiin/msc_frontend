@@ -178,14 +178,14 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
           {/* Botones */}
           <View style={styles.buttonRow}>
             <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
-              <Text style={styles.buttonText}>Cancelar</Text>
+              <Text style={styles.buttonText_b}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleSave}
               disabled={saving}
               style={[styles.button, styles.saveButton]}
             >
-              <Text style={styles.buttonText}>{saving ? 'Guardando...' : 'Guardar'}</Text>
+              <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -246,19 +246,24 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     marginHorizontal: 4,
   },
   cancelButton: {
-    backgroundColor: '#6c757d',
+    backgroundColor: '#e5e7eb',
   },
   saveButton: {
     backgroundColor: '#1a365d',
   },
-  buttonText: {
-    color: 'white',
-    fontWeight: '600',
+  buttonText_w: {
+    color: '#fff',
+    fontWeight: '500',
+    fontSize: 15,
+  },
+    buttonText_b: {
+    color: '#000',
+    fontWeight: '500',
     fontSize: 15,
   },
   webInput: {
