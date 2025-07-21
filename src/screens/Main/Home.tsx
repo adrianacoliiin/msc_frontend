@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import Monitoring from './Monitoring';
 import Reports from './Reports';
-import Devices from './Devices';
+import Habitaciones from './Habitaciones';
 import Maintenance from './Maintenance';
 import Profile from './Profile';
 
@@ -18,7 +18,7 @@ export default function Home() {
     switch (tab) {
       case 0: return <Monitoring />;
       case 1: return <Reports />;
-      case 2: return <Devices />;
+      case 2: return <Habitaciones />;
       case 3: return <Maintenance />;
       case 4: return <Profile />;
       default: return null;

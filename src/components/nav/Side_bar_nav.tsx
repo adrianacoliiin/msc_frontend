@@ -25,9 +25,9 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
   const [isModalVisible, setIsModalVisible] = useState(false);
 
   const menuItems = [
-    { label: 'Monitoreo', icon: 'cube-outline' },
-    { label: 'Reportes', icon: 'bar-chart-outline' },
-    { label: 'Dispositivos', icon: 'hardware-chip-outline' },
+    { label: 'Dashboard', icon: 'cube-outline' },
+    { label: 'Monitoreo', icon: 'bar-chart-outline' },
+    { label: 'Habitaciones', icon: 'hardware-chip-outline' },
     { label: 'Mantenimiento', icon: 'settings-outline' },
     { label: 'Perfil', icon: 'person-outline' },
   ];

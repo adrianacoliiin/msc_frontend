@@ -23,7 +23,7 @@ import { useEffect, useState as useStateHook } from 'react';
 import { DEVICES_URL } from '@env';
 import { deleteDevice } from '../../api/device_Api';
 
-const Devices = () => {
+const Habitaciones = () => {
   const { width } = useWindowDimensions();
   const isWeb = width > 800;
 
@@ -116,7 +116,7 @@ const Devices = () => {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Dispositivos</Text>
+        <Text style={styles.headerTitle}>Habitaciones</Text>
         <TouchableOpacity style={styles.menuButton}>
           <Ionicons name="ellipsis-horizontal" size={24} color="#212529" />
         </TouchableOpacity>
@@ -294,4 +294,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default Devices;
+export default Habitaciones;
