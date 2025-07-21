@@ -98,12 +98,13 @@ export default function Add_Room_Modal({ visible, onClose, onRoomCreated }: Prop
 
           <View style={styles.buttons}>
             <TouchableOpacity onPress={onClose} style={styles.cancel}>
-              <Text style={{ color: '#1a365d' }}>Cancelar</Text>
+              <Text style={styles.cancelText}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={handleSubmit} style={styles.save}>
-              <Text style={{ color: '#fff' }}>Guardar</Text>
+              <Text style={styles.saveText}>Guardar</Text>
             </TouchableOpacity>
           </View>
+
         </View>
       </View>
     </Modal>
@@ -164,19 +165,34 @@ picker:{
       }),
 
 },
-  buttons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 15,
-  },
+
   cancel: {
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: '#e0e0e0',
-  },
-  save: {
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: '#1a365d',
-  },
+  backgroundColor: '#e5e7eb',
+  paddingVertical: 12,
+  borderRadius: 8,
+  flex: 1,
+  alignItems: 'center',
+},
+cancelText: {
+  color: '#000',
+  fontWeight: '500',
+},
+save: {
+  backgroundColor: '#1a365d',
+  paddingVertical: 12,
+  borderRadius: 8,
+  flex: 1,
+  alignItems: 'center',
+},
+saveText: {
+  color: '#fff',
+  fontWeight: '500',
+},
+buttons: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  gap: 10,
+  marginTop: 20,
+},
+
 });
