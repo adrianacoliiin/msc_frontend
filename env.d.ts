@@ -3,5 +3,5 @@ declare module '@env' {
   export const DEVICES_URL: string;
   export const USERS_URL: string;
   export const MAINTENANCE_URL: string;
-
+  export const AUTH_URL: string;
 }

@@ -9,9 +9,14 @@ import {
   Animated,
   Dimensions,
   ScrollView,
+  Alert,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
+import { getPendingUsers, updateUserStatus, PendingUser } from '../../api/notificationApi';
+import { websocketService, NotificationData } from '../../api/websocketService';
+import { useAuth } from '../../context/Auth_Context'; 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface NotificationsModalProps {
@@ -20,119 +25,196 @@ interface NotificationsModalProps {
 }
 
 interface Notification {
-  id: number;
+  id: string;
   type: 'user_request';
   title: string;
   name: string;
+  last_name: string;
   email: string;
+  role: string;
+  createdAt: string;
   isProcessed: boolean;
+  isProcessing?: boolean;
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClose }) => {
+  const { token, isAuthenticated } = useAuth();  // ← extraemos token e isAuthenticated
+
   const [slideAnim] = useState(new Animated.Value(SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: 1,
-      type: 'user_request',
-      title: 'Solicitud de nuevo usuario',
-      name: 'xxxxx',
-      email: 'xxxxx',
-      isProcessed: false,
-    },
-    {
-      id: 2,
-      type: 'user_request',
-      title: 'Solicitud de nuevo usuario',
-      name: 'xxxxx',
-      email: 'xxxxx',
-      isProcessed: false,
-    },
-    {
-      id: 3,
-      type: 'user_request',
-      title: 'Solicitud de nuevo usuario',
-      name: 'xxxxx',
-      email: 'xxxxx',
-      isProcessed: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
+  // Función para cargar notificaciones pendientes
+  const loadPendingUsers = async () => {
+    if (!isAuthenticated || !token) {
+      Alert.alert('No autenticado', 'Por favor inicia sesión para continuar.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const pendingUsers = await getPendingUsers(token);
+      const formattedNotifications: Notification[] = pendingUsers.map(user => ({
+        id: user.id,
+        type: 'user_request',
+        title: 'Solicitud de nuevo usuario',
+        name: user.name || 'Sin nombre',
+        last_name: user.last_name || '',
+        email: user.email,
+        role: user.role,
+        createdAt: user.createdAt,
+        isProcessed: false,
+        isProcessing: false,
+      }));
+      setNotifications(formattedNotifications);
+    } catch (error) {
+      console.error('Error loading pending users:', error);
+      Alert.alert('Error', 'No se pudieron cargar las notificaciones. Inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Función para refrescar datos
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadPendingUsers();
+    setRefreshing(false);
+  };
+
+  // Configurar WebSocket cuando se abra el modal
   useEffect(() => {
     if (visible) {
-      // Animación de entrada
-      Animated.parallel([
-        Animated.timing(overlayOpacity, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      // Animación de salida
-      Animated.parallel([
-        Animated.timing(overlayOpacity, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: SCREEN_HEIGHT,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      loadPendingUsers();
+      const handleNewUserRegistration = (data: any) => {
+        const newNotification: Notification = {
+          id: data.userId,
+          type: 'user_request',
+          title: 'Solicitud de nuevo usuario',
+          name: data.name || 'Sin nombre',
+          last_name: data.last_name || '',
+          email: data.email,
+          role: data.role,
+          createdAt: data.createdAt,
+          isProcessed: false,
+          isProcessing: false,
+        };
+        setNotifications(prev => {
+          if (!prev.some(n => n.id === newNotification.id)) {
+            return [newNotification, ...prev];
+          }
+          return prev;
+        });
+      };
+
+      websocketService.on('notification_new_user_registration', handleNewUserRegistration);
+      return () => {
+        websocketService.off('notification_new_user_registration', handleNewUserRegistration);
+      };
     }
+  }, [visible, token, isAuthenticated]);
+
+  // Animaciones
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(overlayOpacity, { toValue: visible ? 1 : 0, duration: visible ? 300 : 200, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: visible ? 0 : SCREEN_HEIGHT, duration: visible ? 500 : 300, useNativeDriver: true }),
+    ]).start();
   }, [visible]);
 
-  const handleAccept = (id: number) => {
-    setNotifications(prev => prev.map(notif => 
-      notif.id === id ? { ...notif, isProcessed: true } : notif
-    ));
+  const handleAccept = async (id: string) => {
+    if (!isAuthenticated || !token) {
+      Alert.alert('No autenticado', 'Por favor inicia sesión para continuar.');
+      return;
+    }
+
+    try {
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
+      const result = await updateUserStatus(token, id, 'active');
+      if (result.success) {
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessed: true, isProcessing: false } : n));
+        Alert.alert('Éxito', 'Usuario aprobado correctamente');
+        setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2000);
+      }
+    } catch (error) {
+      console.error('Error accepting user:', error);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
+      Alert.alert('Error', 'No se pudo aprobar el usuario. Inténtalo de nuevo.');
+    }
   };
 
-  const handleReject = (id: number) => {
-    setNotifications(prev => prev.filter(notif => notif.id !== id));
+  const handleReject = async (id: string) => {
+    if (!isAuthenticated || !token) {
+      Alert.alert('No autenticado', 'Por favor inicia sesión para continuar.');
+      return;
+    }
+
+    Alert.alert(
+      'Confirmar rechazo',
+      '¿Estás seguro de que deseas rechazar esta solicitud?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Rechazar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
+              const result = await updateUserStatus(token, id, 'rejected');
+              if (result.success) {
+                setNotifications(prev => prev.filter(n => n.id !== id));
+                Alert.alert('Éxito', 'Usuario rechazado correctamente');
+              }
+            } catch (error) {
+              console.error('Error rejecting user:', error);
+              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
+              Alert.alert('Error', 'No se pudo rechazar el usuario. Inténtalo de nuevo.');
+            }
+          }
+        }
+      ]
+    );
   };
 
-  const handleBackdropPress = () => {
-    onClose();
-  };
+  const handleBackdropPress = () => onClose();
+  const formatDate = (dateString: string) => new Date(dateString).toLocaleDateString('es-ES', {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
 
-  const renderNotification = (notification: Notification) => (
-    <View key={notification.id} style={styles.notificationCard}>
+  const renderNotification = (n: Notification) => (
+    <View key={n.id} style={styles.notificationCard}>
       <View style={styles.notificationContent}>
-        <Text style={styles.notificationTitle}>{notification.title}</Text>
-        <Text style={styles.notificationDetail}>Nombre: {notification.name}</Text>
-        <Text style={styles.notificationDetail}>Email: {notification.email}</Text>
+        <Text style={styles.notificationTitle}>{n.title}</Text>
+        <Text style={styles.notificationDetail}>Nombre: {n.name} {n.last_name}</Text>
+        <Text style={styles.notificationDetail}>Email: {n.email}</Text>
+        <Text style={styles.notificationDetail}>Rol: {n.role}</Text>
+        <Text style={styles.notificationDate}>{formatDate(n.createdAt)}</Text>
       </View>
-      
-      {!notification.isProcessed && (
+
+      {!n.isProcessed && !n.isProcessing && (
         <View style={styles.actionButtons}>
-          <TouchableOpacity 
-            style={styles.acceptButton}
-            onPress={() => handleAccept(notification.id)}
-          >
+          <TouchableOpacity style={styles.acceptButton} onPress={() => handleAccept(n.id)}>
             <Text style={styles.acceptText}>Aceptar</Text>
             <Ionicons name="checkmark" size={16} color="#fff" />
           </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.rejectButton}
-            onPress={() => handleReject(notification.id)}
-          >
+          <TouchableOpacity style={styles.rejectButton} onPress={() => handleReject(n.id)}>
             <Text style={styles.rejectText}>Rechazar</Text>
             <Ionicons name="close" size={16} color="#666" />
           </TouchableOpacity>
         </View>
       )}
-      
-      {notification.isProcessed && (
+
+      {n.isProcessing && (
+        <View style={styles.processingBadge}>
+          <ActivityIndicator size="small" color="#203D7F" />
+          <Text style={styles.processingText}>Procesando...</Text>
+        </View>
+      )}
+
+      {n.isProcessed && (
         <View style={styles.processedBadge}>
           <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
           <Text style={styles.processedText}>Procesado</Text>
@@ -142,43 +224,39 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
   );
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="none"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={handleBackdropPress}>
-        <Animated.View 
-          style={[
-            styles.overlay,
-            { opacity: overlayOpacity }
-          ]}
-        >
+        <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
           <TouchableWithoutFeedback>
-            <Animated.View
-              style={[
-                styles.modalContainer,
-                {
-                  transform: [{ translateY: slideAnim }]
-                }
-              ]}
-            >
-              {/* Header */}
+            <Animated.View style={[styles.modalContainer, { transform: [{ translateY: slideAnim }] }]}>
               <View style={styles.header}>
                 <TouchableOpacity onPress={onClose} style={styles.backButton}>
                   <Ionicons name="arrow-back" size={24} color="#333" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Notificaciones</Text>
-                <View style={styles.placeholder} />
+                <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
+                  <Ionicons name="refresh" size={24} color={refreshing ? "#203D7F" : "#333"} />
+                </TouchableOpacity>
               </View>
 
-              {/* Contenido */}
-              <ScrollView 
+              <ScrollView
                 style={styles.content}
                 showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
               >
-                {notifications.map(notification => renderNotification(notification))}
+                {loading ? (
+                  <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color="#203D7F" />
+                    <Text style={styles.loadingText}>Cargando notificaciones...</Text>
+                  </View>
+                ) : notifications.length === 0 ? (
+                  <View style={styles.emptyContainer}>
+                    <Ionicons name="notifications-off" size={48} color="#ccc" />
+                    <Text style={styles.emptyText}>No hay notificaciones pendientes</Text>
+                  </View>
+                ) : (
+                  notifications.map(renderNotification)
+                )}
               </ScrollView>
             </Animated.View>
           </TouchableWithoutFeedback>
@@ -213,13 +291,13 @@ const styles = StyleSheet.create({
   backButton: {
     padding: 5,
   },
+  refreshButton: {
+    padding: 5,
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
-  },
-  placeholder: {
-    width: 34, // Para balancear el botón de atrás
   },
   content: {
     flex: 1,
@@ -255,6 +333,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     marginBottom: 4,
+  },
+  notificationDate: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 4,
+    fontStyle: 'italic',
   },
   actionButtons: {
     flexDirection: 'row',
@@ -310,6 +394,45 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     marginLeft: 4,
+  },
+  processingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f0f4ff',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+  },
+  processingText: {
+    color: '#203D7F',
+    fontSize: 12,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#666',
+    fontSize: 14,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    marginTop: 12,
+    color: '#666',
+    fontSize: 14,
+    textAlign: 'center',
   },
 });
 
