@@ -9,9 +9,20 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import { useAuth } from '../../context/Auth_Context';
 import { getRooms } from '../../api/room_Api';
 
-const Room_List = ({ refresh }) => {
-  const [rooms, setRooms] = useState([]);
-  const [devicesByRoom, setDevicesByRoom] = useState({});
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../../routes/App_Navigator';
+import Toast from 'react-native-toast-message';
+
+interface RoomListProps {
+  refresh: number;
+  onSelectDevice?: (device: { deviceId: string; deviceName: string }) => void;
+}
+
+const Room_List: React.FC<RoomListProps> = ({ refresh, onSelectDevice }) => {
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [devicesByRoom, setDevicesByRoom] = useState<Record<string, any[]>>({});
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { token } = useAuth();
 
   useEffect(() => {
@@ -30,7 +41,7 @@ const Room_List = ({ refresh }) => {
     }
   };
 
-  const fetchDevices = async (roomId) => {
+  const fetchDevices = async (roomId: string) => {
     try {
       const res = await fetch(`${process.env.DEVICES_URL}/api/devices/room/${roomId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -44,11 +55,28 @@ const Room_List = ({ refresh }) => {
     }
   };
 
-  const handleVerReporte = (deviceId) => {
-    console.log('Ver reporte para dispositivo:', deviceId);
+  const handleVerReporte = (device: any) => {
+    const { _id, name, sensors, status } = device;
+    const payload = { deviceId: _id, deviceName: name };
+
+    if (status !== 'active') {
+      Toast.show({
+        type: 'error',
+        text1: 'El dispositivo no está activo',
+        text2: 'Por favor usa el token para vincularlo',
+        position: 'top',
+      });
+      return;
+    }
+
+    if (onSelectDevice) {
+      onSelectDevice(payload); // 👉 para Home con pestañas
+    } else {
+      navigation.navigate('Sensor_Detail_DHT22', payload); // 👉 para navegación directa
+    }
   };
 
-  const renderSensorIcon = (type) => {
+  const renderSensorIcon = (type: string) => {
     switch (type) {
       case 'mq4':
         return <MaterialCommunityIcons name="cloud-outline" size={24} color="#888" />;
@@ -79,9 +107,21 @@ const Room_List = ({ refresh }) => {
                     {renderSensorIcon(sensorType)}
                   </View>
                   <Text style={styles.dispositivoTitle}>{device.name}</Text>
+
+                  <Text
+                    style={{
+                      color: device.status === 'active' ? 'green' : '#f0a500',
+                      fontSize: 13,
+                      fontWeight: '500',
+                      marginBottom: 8,
+                    }}
+                  >
+                    {device.status === 'active' ? 'Activo' : 'Pendiente'}
+                  </Text>
+
                   <TouchableOpacity
                     style={styles.reporteButton}
-                    onPress={() => handleVerReporte(device._id)}
+                    onPress={() => handleVerReporte(device)}
                   >
                     <Text style={styles.reporteButtonText}>Ver información</Text>
                     <Ionicons name="chevron-forward" size={16} color="#666" />

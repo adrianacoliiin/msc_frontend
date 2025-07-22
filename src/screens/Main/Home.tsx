@@ -9,23 +9,58 @@ import Profile from './Profile';
 
 import Bottom_Nav from '../../components/nav/Bottom_nav';
 import Sidebar_Nav from '../../components/nav/Side_bar_nav';
+import Sensor_Detail_DHT22 from '../../components/Sensor_Details/Sensor_Detail_DHT22';
 
 export default function Home() {
   const [tab, setTab] = useState(0);
+  const [selectedDevice, setSelectedDevice] = useState(null);
   const { width } = useWindowDimensions();
 
+  const isWeb = Platform.OS === 'web' && width >= 768;
+
   const renderContent = () => {
+    // Mostrar pantalla de detalle solo si hay dispositivo seleccionado y estamos en la tab de dispositivos
+if (tab === 2) {
+  console.log('TAB 2 - selectedDevice:', selectedDevice);
+
+  if (selectedDevice?.deviceId && selectedDevice?.deviceName) {
+    return (
+      <Sensor_Detail_DHT22
+        deviceId={selectedDevice.deviceId}
+        deviceName={selectedDevice.deviceName}
+        onBack={() => setSelectedDevice(null)}
+      />
+    );
+  } else {
+    console.warn('❗TAB 2 activo pero no hay selectedDevice válido');
+  }
+}
+
+
+
+    // Renderizar la pestaña actual
     switch (tab) {
-      case 0: return <Monitoring />;
-      case 1: return <Reports />;
-      case 2: return <Habitaciones />;
-      case 3: return <Maintenance />;
-      case 4: return <Profile />;
-      default: return null;
+      case 0:
+        return <Monitoring />;
+      case 1:
+        return <Reports />;
+      case 2:
+        return (
+          <Habitaciones
+            onSelectDevice={(device) => {
+              setSelectedDevice(device);
+              setTab(2); // 👈 Esto asegura que siga en la pestaña correcta para renderizar el detalle
+            }}
+          />
+        );
+      case 3:
+        return <Maintenance />;
+      case 4:
+        return <Profile />;
+      default:
+        return null;
     }
   };
-
-  const isWeb = Platform.OS === 'web' && width >= 768; // Ajusta el umbral según necesites
 
   return (
     <View style={styles.container}>
@@ -47,8 +82,5 @@ export default function Home() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f9fa' },
   content: { flex: 1 },
-  webLayout: {
-    flex: 1,
-    flexDirection: 'row',
-  },
+  webLayout: { flex: 1, flexDirection: 'row' },
 });
