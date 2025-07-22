@@ -55,27 +55,43 @@ const Room_List: React.FC<RoomListProps> = ({ refresh, onSelectDevice }) => {
     }
   };
 
-  const handleVerReporte = (device: any) => {
-    const { _id, name, sensors, status } = device;
-   const payload = { deviceId: _id, deviceName: name, sensorType: sensors?.[0]?.type };
+ const handleVerReporte = (device: any) => {
+  const { _id, name, sensors, status } = device;
+  const payload = { deviceId: _id, deviceName: name, sensorType: sensors?.[0]?.type };
 
+  if (status !== 'active') {
+    Toast.show({
+      type: 'error',
+      text1: 'El dispositivo no está activo',
+      text2: 'Por favor usa el token para vincularlo',
+      position: 'top',
+    });
+    return;
+  }
 
-    if (status !== 'active') {
-      Toast.show({
-        type: 'error',
-        text1: 'El dispositivo no está activo',
-        text2: 'Por favor usa el token para vincularlo',
-        position: 'top',
-      });
-      return;
+  if (onSelectDevice) {
+    onSelectDevice(payload); // 👉 para Home con pestañas
+  } else {
+    switch (payload.sensorType) {
+      case 'dht22':
+        navigation.navigate('Sensor_Detail_DHT22', payload);
+        break;
+      case 'pir':
+        navigation.navigate('Sensor_Detail_PIR', payload);
+        break;
+      case 'mq4':
+        navigation.navigate('Sensor_Detail_MQ4', payload);
+        break;
+      default:
+        Toast.show({
+          type: 'error',
+          text1: 'Sensor no soportado',
+          text2: `Tipo: ${payload.sensorType}`,
+          position: 'top',
+        });
     }
-
-    if (onSelectDevice) {
-      onSelectDevice(payload); // 👉 para Home con pestañas
-    } else {
-      navigation.navigate('Sensor_Detail_DHT22', payload); // 👉 para navegación directa
-    }
-  };
+  }
+};
 
   const renderSensorIcon = (type: string) => {
     switch (type) {
