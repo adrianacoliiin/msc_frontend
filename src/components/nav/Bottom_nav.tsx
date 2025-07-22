@@ -24,6 +24,8 @@ export default function Bottom_Nav({selectedIndex, onSelect}:Props) {
 
   const handlePress = (index: number) => {
     onSelect(index);
+    console.log('🧭 Tab cambiada a:', index);
+
     Animated.spring(translateX, {
       toValue: (containerWidth / 5) * index,
       useNativeDriver: true,
