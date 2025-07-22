@@ -13,8 +13,9 @@ import { Ionicons } from '@expo/vector-icons';
 
 import Room_List from '../../components/Rooms/Room_list';
 import Add_Room_Modal from '../modales/rooms/Add_Room';
+import Add_Device_Modal from '../modales/rooms/Add_Device';
 import { useAuth } from '../../context/Auth_Context';
-import { DEVICES_URL } from '@env';
+import { getRooms } from '../../api/room_Api';
 
 const Habitaciones = () => {
   const { width } = useWindowDimensions();
@@ -23,23 +24,23 @@ const Habitaciones = () => {
   const { token, user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
-
   const [rooms, setRooms] = useState<{ _id: string; name: string }[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [deviceModalVisible, setDeviceModalVisible] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const handleRoomCreated = () => {
-  // Refresca la lista de habitaciones
-  fetchRooms();
+    fetchRooms();
+    setRefreshTrigger(prev => prev + 1); // Refresca Room_List
   };
 
+  const handleDeviceCreated = () => {
+    setRefreshTrigger(prev => prev + 1); // Refresca Room_List
+  };
 
-  // Mueve esto fuera del useEffect para poder usarlo en `handleRoomCreated`
   const fetchRooms = async () => {
     try {
-      const res = await fetch(`${DEVICES_URL}/api/rooms`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
+      const json = await getRooms(token);
       if (json.success) setRooms(json.data);
     } catch (error) {
       console.error('Error al cargar habitaciones', error);
@@ -49,8 +50,6 @@ const Habitaciones = () => {
   useEffect(() => {
     fetchRooms();
   }, []);
-
-  
 
   return (
     <SafeAreaView style={styles.container}>
@@ -74,33 +73,47 @@ const Habitaciones = () => {
           }}
         >
           <View style={{ flex: 2, maxWidth: '90%' }}>
-            <Room_List />
+            <Room_List refresh={refreshTrigger} />
           </View>
         </ScrollView>
       ) : (
-        <>
-
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-            <Room_List />
-          </ScrollView>
-        </>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <Room_List refresh={refreshTrigger} />
+        </ScrollView>
       )}
 
       {isAdmin && (
-        <TouchableOpacity
-          style={styles.floatingButton}
-          onPress={() => setModalVisible(true)}
-        >
-          <Ionicons name="add" size={28} color="white" />
-        </TouchableOpacity>
+        <View style={styles.floatingButtonGroup}>
+          <TouchableOpacity
+            style={styles.floatingButton}
+            onPress={() => setModalVisible(true)}
+          >
+            <Ionicons name="home" size={24} color="white" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.floatingButton}
+            onPress={() => setDeviceModalVisible(true)}
+          >
+            <Ionicons name="hardware-chip" size={24} color="white" />
+          </TouchableOpacity>
+        </View>
       )}
-      
+
       <Add_Room_Modal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onRoomCreated={handleRoomCreated}
       />
 
+      <Add_Device_Modal
+        open={deviceModalVisible}
+        onClose={() => {
+          setDeviceModalVisible(false);
+          handleDeviceCreated();
+        }}
+        rooms={rooms}
+      />
     </SafeAreaView>
   );
 };
@@ -127,60 +140,30 @@ const styles = StyleSheet.create({
   menuButton: {
     padding: 5,
   },
-  actionButtons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 20,
-    gap: 20,
-  },
-  addButton: {
-    width: 45,
-    height: 45,
-    borderRadius: 30,
-    backgroundColor: '#1a365d',
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 5,
-  },
-  editButton: {
-    width: 45,
-    height: 45,
-    borderRadius: 30,
-    backgroundColor: '#1a365d',
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 5,
-  },
-  deleteButton: {
-    width: 45,
-    height: 45,
-    borderRadius: 30,
-    backgroundColor: '#FF4444',
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 5,
-  },
   content: {
     flex: 1,
     paddingHorizontal: 20,
   },
   floatingButton: {
-  position: 'absolute',
-  bottom: 30,
-  right: 30,
-  backgroundColor: '#1a365d',
-  width: 56,
-  height: 56,
-  borderRadius: 28,
-  justifyContent: 'center',
-  alignItems: 'center',
-  elevation: 6,
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.25,
-  shadowRadius: 3.84,
-},
-
+    backgroundColor: '#1a365d',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  floatingButtonGroup: {
+    position: 'absolute',
+    bottom: 30,
+    right: 30,
+    flexDirection: 'column',
+    gap: 16,
+  },
 });
 
 export default Habitaciones;
