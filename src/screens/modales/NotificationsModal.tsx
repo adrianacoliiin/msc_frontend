@@ -139,7 +139,7 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
         Alert.alert('Éxito', 'Usuario aprobado correctamente');
         setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2000);
         
-        // 🎯 EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+        //  EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
         try {
           websocketService.emit('user_status_updated', { 
             userId: id, 
@@ -160,49 +160,67 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
   };
 
   const handleReject = async (id: string) => {
+    console.log('INICIANDO PROCESO DE RECHAZO para usuario ID:', id);
+    
     if (!isAuthenticated || !token) {
+      console.log('Error: Usuario no autenticado');
       Alert.alert('No autenticado', 'Por favor inicia sesión para continuar.');
       return;
     }
 
-    Alert.alert(
-      'Confirmar rechazo',
-      '¿Estás seguro de que deseas rechazar esta solicitud?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Rechazar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
-              const result = await updateUserStatus(token, id, 'rejected');
-              if (result.success) {
-                setNotifications(prev => prev.filter(n => n.id !== id));
-                Alert.alert('Éxito', 'Usuario rechazado correctamente');
-                
-                // 🎯 EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
-                try {
-                  websocketService.emit('user_status_updated', { 
-                    userId: id, 
-                    status: 'rejected',
-                    timestamp: new Date().toISOString()
-                  });
-                  console.log('Evento user_status_updated emitido para usuario rechazado:', id);
-                } catch (wsError) {
-                  console.warn('Error emitiendo evento WebSocket:', wsError);
-                  // No bloquear el flujo si falla la emisión del evento
-                }
-              }
-            } catch (error) {
-              console.error('Error rejecting user:', error);
-              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
-              Alert.alert('Error', 'No se pudo rechazar el usuario. Inténtalo de nuevo.');
-            }
-          }
+    console.log('Usuario autenticado, procesando directamente...');
+    console.log('*** PROCESANDO RECHAZO SIN CONFIRMACIÓN ***');
+    
+    try {
+      // Mostrar estado de procesando
+      console.log('Cambiando estado a "procesando"...');
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
+      
+      console.log('Enviando request a la API...');
+      console.log('URL completa que se va a llamar:', `http://192.168.1.65:3001/auth/users/${id}/status`);
+      console.log('Body que se va a enviar:', JSON.stringify({ status: 'rejected' }));
+      console.log('Token presente:', !!token);
+      
+      const result = await updateUserStatus(token, id, 'rejected');
+      
+      console.log('Respuesta completa de la API:', JSON.stringify(result, null, 2));
+      
+      if (result && result.success) {
+        console.log('*** USUARIO RECHAZADO EXITOSAMENTE ***');
+        
+        // Remover inmediatamente de la lista
+        setNotifications(prev => prev.filter(n => n.id !== id));
+        
+        console.log('Mostrando alerta de éxito');
+        Alert.alert('Éxito', 'Usuario rechazado correctamente');
+        
+        //  EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+        try {
+          websocketService.emit('user_status_updated', { 
+            userId: id, 
+            status: 'rejected',
+            timestamp: new Date().toISOString()
+          });
+          console.log('Evento user_status_updated emitido para usuario rechazado:', id);
+        } catch (wsError) {
+          console.warn('Error emitiendo evento WebSocket:', wsError);
         }
-      ]
-    );
+      } else {
+        console.log('API retornó success: false');
+        throw new Error(result?.message || 'La API retornó un error');
+      }
+    } catch (error) {
+      console.error('*** ERROR COMPLETO al rechazar usuario ***:', error);
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack available');
+      
+      // Revertir el estado de procesando en caso de error
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
+      
+      // Mostrar mensaje de error específico
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+      console.log('Mostrando alerta de error:', errorMessage);
+      Alert.alert('Error', `No se pudo rechazar el usuario: ${errorMessage}`);
+    }
   };
 
   const handleBackdropPress = () => onClose();
@@ -227,9 +245,15 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
             <Text style={styles.acceptText}>Aceptar</Text>
             <Ionicons name="checkmark" size={16} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.rejectButton} onPress={() => handleReject(n.id)}>
+          <TouchableOpacity 
+            style={styles.rejectButton} 
+            onPress={() => {
+              console.log('Botón de rechazo presionado para usuario:', n.id);
+              handleReject(n.id);
+            }}
+          >
             <Text style={styles.rejectText}>Rechazar</Text>
-            <Ionicons name="close" size={16} color="#666" />
+            <Ionicons name="close" size={16} color="#fff" />
           </TouchableOpacity>
         </View>
       )}
@@ -392,7 +416,7 @@ const styles = StyleSheet.create({
   rejectButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#dc3545',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -401,7 +425,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rejectText: {
-    color: '#666',
+    color: '#fff',
     fontSize: 14,
     fontWeight: '500',
     marginRight: 4,
