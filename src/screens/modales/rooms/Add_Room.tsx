@@ -1,9 +1,17 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import {
+  Modal,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Platform,
+} from 'react-native';
 import { useAuth } from '../../../context/Auth_Context';
-import { DEVICES_URL } from '@env';
 import Toast from 'react-native-toast-message';
 import { Picker } from '@react-native-picker/picker';
+import { createRoom } from '../../../api/room_Api';
 
 interface Props {
   visible: boolean;
@@ -13,41 +21,59 @@ interface Props {
 
 export default function Add_Room_Modal({ visible, onClose, onRoomCreated }: Props) {
   const [name, setName] = useState('');
-  const [number, setNumber] = useState('');
   const [description, setDescription] = useState('');
   const [floor, setFloor] = useState('1');
+  const [errors, setErrors] = useState({ name: '', description: '' });
 
   const { token } = useAuth();
 
-  const handleSubmit = async () => {
-    try {
-      const res = await fetch(`${DEVICES_URL}/api/rooms`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name,
-          description,
-          floor: parseInt(floor),
-          capacity: 4,
-        }),
-      });
+  const resetForm = () => {
+    setName('');
+    setDescription('');
+    setFloor('1');
+    setErrors({ name: '', description: '' });
+  };
 
-      const json = await res.json();
+  const handleSubmit = async () => {
+    setErrors({ name: '', description: '' });
+
+    let hasError = false;
+    const newErrors = { name: '', description: '' };
+
+    if (!name.trim()) {
+      newErrors.name = 'El nombre es obligatorio';
+      hasError = true;
+    }
+    if (!description.trim()) {
+      newErrors.description = 'La descripción es obligatoria';
+      hasError = true;
+    }
+
+    if (hasError) {
+      setErrors(newErrors);
+      Toast.show({
+        type: 'error',
+        text1: 'Completa los campos requeridos',
+      });
+      return;
+    }
+
+    try {
+      const json = await createRoom(token, {
+        name,
+        description,
+        floor: parseInt(floor),
+        capacity: 4,
+      });
 
       if (json.success) {
         Toast.show({
           type: 'success',
           text1: 'Habitación creada exitosamente',
         });
-        onRoomCreated();
-        onClose();
-        setName('');
-        setNumber('');
-        setDescription('');
-        setFloor('1');
+        onRoomCreated(); // 🔄 refrescar lista
+        resetForm();
+        onClose(); // 🚪 cerrar modal
       } else {
         Toast.show({
           type: 'error',
@@ -70,31 +96,30 @@ export default function Add_Room_Modal({ visible, onClose, onRoomCreated }: Prop
         <View style={styles.modal}>
           <Text style={styles.title}>Agregar Habitación</Text>
 
-        <Text style={styles.label}>Nombre de la habitación</Text>
+          <Text style={styles.label}>Nombre de la habitación</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.name ? styles.errorInput : null]}
             value={name}
             onChangeText={setName}
+            placeholder="Ej: Farmacia"
           />
-        
-        <Text style={styles.label}>Descripción</Text>
+          {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+
+          <Text style={styles.label}>Descripción</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.description ? styles.errorInput : null]}
             value={description}
             onChangeText={setDescription}
+            placeholder="Ej: Sensor temperatura general"
           />
-          <View >
-            <Text style={styles.label}>Piso</Text>
-            <Picker
-              selectedValue={floor}
-              onValueChange={setFloor}
-              style={styles.picker}
-            >
-              <Picker.Item label="1" value="1" />
-              <Picker.Item label="2" value="2" />
-              <Picker.Item label="3" value="3" />
-            </Picker>
-          </View>
+          {errors.description && <Text style={styles.errorText}>{errors.description}</Text>}
+
+          <Text style={styles.label}>Piso</Text>
+          <Picker selectedValue={floor} onValueChange={setFloor} style={styles.picker}>
+            <Picker.Item label="1" value="1" />
+            <Picker.Item label="2" value="2" />
+            <Picker.Item label="3" value="3" />
+          </Picker>
 
           <View style={styles.buttons}>
             <TouchableOpacity onPress={onClose} style={styles.cancel}>
@@ -104,7 +129,6 @@ export default function Add_Room_Modal({ visible, onClose, onRoomCreated }: Prop
               <Text style={styles.saveText}>Guardar</Text>
             </TouchableOpacity>
           </View>
-
         </View>
       </View>
     </Modal>
@@ -138,61 +162,70 @@ const styles = StyleSheet.create({
     borderColor: '#ccc',
     padding: 10,
     borderRadius: 8,
-    marginBottom: 10,
+    marginBottom: 6,
     color: '#000',
+    backgroundColor: '#fafafa',
   },
-
+  errorInput: {
+    borderColor: '#d00',
+    backgroundColor: '#ffecec',
+  },
+  errorText: {
+    color: '#d00',
+    fontSize: 12,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
   label: {
     fontWeight: 'bold',
     margin: 8,
+    marginBottom: 4,
     color: '#333',
   },
-picker:{
-      borderColor: '#ccc',
-      borderWidth: 1,
-      borderRadius: 10,
-      paddingHorizontal: 12,
-      paddingVertical: Platform.OS === 'web' ? 10 : 8,
-      marginBottom: 12,
-      fontSize: 14,
-      ...Platform.select({
-        web: {
-          appearance: 'none', // 🔥 elimina el borde nativo interno en web
-          WebkitAppearance: 'none', // Safari
-          MozAppearance: 'none', // Firefox
-          outline: 'none',
-        },
-      }),
-
-},
-
+  picker: {
+    borderColor: '#ccc',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'web' ? 10 : 8,
+    marginBottom: 12,
+    fontSize: 14,
+    backgroundColor: '#fff',
+    ...Platform.select({
+      web: {
+        appearance: 'none',
+        WebkitAppearance: 'none',
+        MozAppearance: 'none',
+        outline: 'none',
+      },
+    }),
+  },
   cancel: {
-  backgroundColor: '#e5e7eb',
-  paddingVertical: 12,
-  borderRadius: 8,
-  flex: 1,
-  alignItems: 'center',
-},
-cancelText: {
-  color: '#000',
-  fontWeight: '500',
-},
-save: {
-  backgroundColor: '#1a365d',
-  paddingVertical: 12,
-  borderRadius: 8,
-  flex: 1,
-  alignItems: 'center',
-},
-saveText: {
-  color: '#fff',
-  fontWeight: '500',
-},
-buttons: {
-  flexDirection: 'row',
-  justifyContent: 'space-between',
-  gap: 10,
-  marginTop: 20,
-},
-
+    backgroundColor: '#e5e7eb',
+    paddingVertical: 12,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  cancelText: {
+    color: '#000',
+    fontWeight: '500',
+  },
+  save: {
+    backgroundColor: '#1a365d',
+    paddingVertical: 12,
+    borderRadius: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  saveText: {
+    color: '#fff',
+    fontWeight: '500',
+  },
+  buttons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 20,
+  },
 });

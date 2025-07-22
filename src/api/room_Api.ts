@@ -13,3 +13,17 @@ export const getRooms = async (token) => {
   });
   return await res.json();
 };
+
+
+export const createRoom = async (token, roomData) => {
+  const res = await fetch(`${BASE_URL}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(roomData),
+  });
+
+  return await res.json();
+};

@@ -7,24 +7,21 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DEVICES_URL } from '@env';
 import { useAuth } from '../../context/Auth_Context';
+import { getRooms } from '../../api/room_Api';
 
-const Room_List = () => {
+const Room_List = ({ refresh }) => {
   const [rooms, setRooms] = useState([]);
   const [devicesByRoom, setDevicesByRoom] = useState({});
   const { token } = useAuth();
 
   useEffect(() => {
     fetchRooms();
-  }, []);
+  }, [refresh]);
 
   const fetchRooms = async () => {
     try {
-      const res = await fetch(`${DEVICES_URL}/api/rooms`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const data = await getRooms(token);
       if (data.success) {
         setRooms(data.data);
         data.data.forEach(room => fetchDevices(room._id));
@@ -34,9 +31,9 @@ const Room_List = () => {
     }
   };
 
-  const fetchDevices = async (roomId: string) => {
+  const fetchDevices = async (roomId) => {
     try {
-      const res = await fetch(`${DEVICES_URL}/api/devices/room/${roomId}`, {
+      const res = await fetch(`${process.env.DEVICES_URL}/api/devices/room/${roomId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -48,7 +45,7 @@ const Room_List = () => {
     }
   };
 
-  const handleVerReporte = (deviceId: string) => {
+  const handleVerReporte = (deviceId) => {
     console.log('Ver reporte para dispositivo:', deviceId);
     // Aquí puedes hacer navegación si quieres
   };
