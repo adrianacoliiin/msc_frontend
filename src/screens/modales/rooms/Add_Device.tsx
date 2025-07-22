@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Button,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { useAuth } from '../../../context/Auth_Context';
 import Toast from 'react-native-toast-message';
 import { createDevice } from '../../../api/device_Api';
+import * as Clipboard from 'expo-clipboard';
+import ConfirmCloseModal from './Confirm_Close_Modal';
 
 export default function Add_Device_Modal({ open, onClose, rooms }) {
   const [name, setName] = useState('');
@@ -21,6 +22,7 @@ export default function Add_Device_Modal({ open, onClose, rooms }) {
   const [sensorLabel, setSensorLabel] = useState('');
   const [activationToken, setActivationToken] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [errors, setErrors] = useState({ name: '', roomId: '', sensorLabel: '' });
 
   const { token } = useAuth();
@@ -94,81 +96,108 @@ export default function Add_Device_Modal({ open, onClose, rooms }) {
 
     const response = await createDevice(token, data);
 
-        if (response?.data?.activationToken) {
-        setActivationToken(response.data.activationToken);
-        Toast.show({ type: 'success', text1: 'Dispositivo registrado correctamente' });
-        resetForm();
-        onClose(); // <-- Esto cierra el modal automáticamente
-        } else {
-        Toast.show({ type: 'error', text1: 'Error al registrar dispositivo' });
-        }
-
+    if (response?.data?.activationToken) {
+      setActivationToken(response.data.activationToken);
+      Toast.show({ type: 'success', text1: 'Dispositivo registrado correctamente' });
+    } else {
+      Toast.show({ type: 'error', text1: 'Error al registrar dispositivo' });
+    }
 
     setLoading(false);
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(activationToken);
+    if (Platform.OS === 'web') {
+      navigator.clipboard.writeText(activationToken);
+    } else {
+      Clipboard.setStringAsync(activationToken);
+    }
     Toast.show({ type: 'success', text1: 'Token copiado' });
   };
 
+  const handleClose = () => {
+    if (activationToken) {
+      setShowCloseConfirm(true);
+    } else {
+      onClose();
+    }
+  };
+
   return (
-    <Modal visible={open} onRequestClose={onClose} animationType="slide" transparent>
+    <Modal visible={open} onRequestClose={handleClose} animationType="slide" transparent>
       <View style={styles.overlay}>
         <View style={styles.modal}>
-          <Text style={styles.title}>Añadir Dispositivo</Text>
+          {!activationToken ? (
+            <>
+              <Text style={styles.title}>Añadir Dispositivo</Text>
 
-          <Text style={styles.label}>Nombre</Text>
-          <TextInput
-            style={[styles.input, errors.name ? styles.errorInput : null]}
-            value={name}
-            onChangeText={setName}
-            placeholder="Ej: Sensor de temperatura"
-          />
-          {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+              <Text style={styles.label}>Nombre</Text>
+              <TextInput
+                style={[styles.input, errors.name ? styles.errorInput : null]}
+                value={name}
+                onChangeText={setName}
+                placeholder="Ej: Sensor de temperatura"
+              />
+              {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
 
-          <Text style={styles.label}>Descripción</Text>
-          <TextInput
-            style={[styles.input, errors.sensorLabel ? styles.errorInput : null]}
-            value={sensorLabel}
-            onChangeText={setSensorLabel}
-            placeholder="Ej: DHT22 cerca de ventana"
-          />
-          {errors.sensorLabel && <Text style={styles.errorText}>{errors.sensorLabel}</Text>}
+              <Text style={styles.label}>Descripción</Text>
+              <TextInput
+                style={[styles.input, errors.sensorLabel ? styles.errorInput : null]}
+                value={sensorLabel}
+                onChangeText={setSensorLabel}
+                placeholder="Ej: DHT22 cerca de ventana"
+              />
+              {errors.sensorLabel && <Text style={styles.errorText}>{errors.sensorLabel}</Text>}
 
-          <Text style={styles.label}>Tipo de sensor</Text>
-          <Picker selectedValue={sensorType} onValueChange={setSensorType} style={styles.picker}>
-            <Picker.Item label="mq4" value="mq4" />
-            <Picker.Item label="dht22" value="dht22" />
-            <Picker.Item label="pir" value="pir" />
-          </Picker>
+              <Text style={styles.label}>Tipo de sensor</Text>
+              <Picker selectedValue={sensorType} onValueChange={setSensorType} style={styles.picker}>
+                <Picker.Item label="mq4" value="mq4" />
+                <Picker.Item label="dht22" value="dht22" />
+                <Picker.Item label="pir" value="pir" />
+              </Picker>
 
-          <Text style={styles.label}>Habitación</Text>
-          <Picker selectedValue={roomId} onValueChange={setRoomId} style={styles.picker}>
-            {rooms.map(room => (
-              <Picker.Item key={room._id} label={room.name} value={room._id} />
-            ))}
-          </Picker>
-          {errors.roomId && <Text style={styles.errorText}>{errors.roomId}</Text>}
+              <Text style={styles.label}>Habitación</Text>
+              <Picker selectedValue={roomId} onValueChange={setRoomId} style={styles.picker}>
+                {rooms.map(room => (
+                  <Picker.Item key={room._id} label={room.name} value={room._id} />
+                ))}
+              </Picker>
+              {errors.roomId && <Text style={styles.errorText}>{errors.roomId}</Text>}
 
-          <View style={styles.buttons}>
-            <TouchableOpacity onPress={onClose} style={styles.cancel}>
-              <Text style={styles.cancelText}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleRegister} style={styles.save} disabled={loading}>
-              <Text style={styles.saveText}>{loading ? 'Guardando...' : 'Registrar'}</Text>
-            </TouchableOpacity>
-          </View>
-
-          {activationToken && (
-            <View style={styles.tokenContainer}>
-              <Text style={styles.label}>Token de activación:</Text>
+              <View style={styles.buttons}>
+                <TouchableOpacity onPress={handleClose} style={styles.cancel}>
+                  <Text style={styles.cancelText}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleRegister} style={styles.save} disabled={loading}>
+                  <Text style={styles.saveText}>{loading ? 'Guardando...' : 'Registrar'}</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : (
+            <View>
+              <Text style={styles.title}>Dispositivo registrado</Text>
+              <Text style={[styles.label, { color: 'red' }]}>Copia este token para poder vincular el dispositivo:</Text>
+              <View style={{ marginTop: 10 }}></View>
               <TextInput style={styles.input} value={activationToken} editable={false} />
-              <Button onPress={copyToClipboard} title="Copiar token" />
+              <TouchableOpacity onPress={copyToClipboard} style={styles.copyButton}>
+                <Text style={styles.copyButtonText}>COPIAR TOKEN</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleClose} style={[styles.cancel, { marginTop: 20 }]}>
+                <Text style={styles.cancelText}>Cerrar</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
       </View>
+
+      <ConfirmCloseModal
+        visible={showCloseConfirm}
+        onCancel={() => setShowCloseConfirm(false)}
+        onConfirm={() => {
+          setShowCloseConfirm(false);
+          onClose();
+        }}
+      />
     </Modal>
   );
 }
@@ -229,14 +258,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     backgroundColor: '#fff',
     fontSize: 14,
-    ...Platform.select({
-      web: {
-        appearance: 'none',
-        WebkitAppearance: 'none',
-        MozAppearance: 'none',
-        outline: 'none',
-      },
-    }),
   },
   cancel: {
     backgroundColor: '#e5e7eb',
@@ -266,7 +287,20 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 20,
   },
-  tokenContainer: {
-    marginTop: 20,
+  copyButton: {
+    backgroundColor: '#1a365d',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  copyButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  tokenInput: {
+    backgroundColor: '#f0f0f0',
+    color: '#000',
   },
 });
