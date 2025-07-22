@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,9 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { format, getDaysInMonth, parseISO,isSameDay, startOfDay } from 'date-fns';
+import { format, parseISO, isSameDay, startOfDay, startOfWeek, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-
+import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
   selectedDate: Date;
@@ -26,95 +26,241 @@ export default function CalendarScroller({
   maintenanceDates,
 }: Props) {
   const { width } = useWindowDimensions();
-  const daysInMonth = getDaysInMonth(currentMonth);
   const isWeb = Platform.OS === 'web';
 
-  const getDateForDay = (day: number) =>
-    new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+  // Estado para la semana actual mostrada
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
+    // Iniciamos con la semana que contiene la fecha seleccionada
+    return startOfWeek(selectedDate, { weekStartsOn: 1 }); // Lunes como primer día
+  });
 
-  const isSameDay = (d1: Date, d2: Date) =>
-    d1.getDate() === d2.getDate() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getFullYear() === d2.getFullYear();
+  // Actualizar la semana cuando cambia la fecha seleccionada desde fuera
+  useEffect(() => {
+    const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
+    setCurrentWeekStart(weekStart);
+  }, [selectedDate]);
 
-const renderItem = ({ item: day }: { item: number }) => {
-  const date = getDateForDay(day);
-  const isSelected = isSameDay(date, selectedDate);
-  const hasMaintenance = maintenanceDates.some((d) => {
-  const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
-  return isSameDay(startOfDay(dateToCompare), startOfDay(date));
-});
+  // Generar los días de la semana actual
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    return addDays(currentWeekStart, index);
+  });
 
+  // Navegar a la semana anterior
+  const goToPreviousWeek = () => {
+    setCurrentWeekStart(prev => addDays(prev, -7));
+  };
 
+  // Navegar a la semana siguiente
+  const goToNextWeek = () => {
+    setCurrentWeekStart(prev => addDays(prev, 7));
+  };
 
+  // Ir a la semana actual (hoy)
+  const goToToday = () => {
+    const today = new Date();
+    const weekStart = startOfWeek(today, { weekStartsOn: 1 });
+    setCurrentWeekStart(weekStart);
+    onSelectDate(today);
+  };
 
-  const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
+  const renderItem = ({ item: date }: { item: Date }) => {
+    const isSelected = isSameDay(date, selectedDate);
+    const isToday = isSameDay(date, new Date());
+    
+    const hasMaintenance = maintenanceDates.some((d) => {
+      const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
+      return isSameDay(startOfDay(dateToCompare), startOfDay(date));
+    });
+
+    const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
+
+    return (
+      <TouchableOpacity
+        style={[
+          styles.dayContainer,
+          isSelected && styles.selectedDayContainer,
+          isToday && !isSelected && styles.todayContainer,
+        ]}
+        onPress={() => onSelectDate(date)}
+        activeOpacity={0.7}
+      >
+        <Text
+          style={[
+            styles.dayLetter,
+            isSelected && styles.selectedDayText,
+            isToday && !isSelected && styles.todayText,
+          ]}
+        >
+          {dayLetter}
+        </Text>
+        <Text
+          style={[
+            styles.dayText,
+            isSelected && styles.selectedDayText,
+            isToday && !isSelected && styles.todayText,
+          ]}
+        >
+          {date.getDate()}
+        </Text>
+        {hasMaintenance && (
+          <View 
+            style={[
+              styles.dot,
+              isSelected && styles.selectedDot
+            ]} 
+          />
+        )}
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.dayContainer,
-        isSelected && styles.selectedDayContainer,
-      ]}
-      onPress={() => onSelectDate(date)}
-    >
-      <Text
-        style={[
-          styles.dayLetter,
-          isSelected && styles.selectedDayText,
-        ]}
-      >
-        {dayLetter}
-      </Text>
-      <Text
-        style={[
-          styles.dayText,
-          isSelected && styles.selectedDayText,
-        ]}
-      >
-        {day}
-      </Text>
-      {hasMaintenance && <View style={styles.dot} />}
-    </TouchableOpacity>
-  );
-};
-
-
-  return (
-    <View style={{ marginBottom: 12 }}>
-      <View style={{ alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#1a365d' }}>
-          {selectedDate.getDate()}
-        </Text>
-        <Text style={{ fontSize: 16, color: '#6c757d' }}>
-          {format(selectedDate, 'EEEE, MMMM yyyy', { locale: es })}
-        </Text>
+    <View style={styles.container}>
+      {/* Header con fecha seleccionada y botón Hoy */}
+      <View style={styles.dateHeaderContainer}>
+        <View style={styles.dateInfoContainer}>
+          <Text style={styles.selectedDay}>
+            {selectedDate.getDate()}
+          </Text>
+          <View style={styles.dateTextContainer}>
+            <Text style={styles.selectedDateText}>
+              {format(selectedDate, 'EEEE', { locale: es })}
+            </Text>
+            <Text style={styles.selectedMonthText}>
+              {format(selectedDate, 'MMMM yyyy', { locale: es })}
+            </Text>
+          </View>
+        </View>
+        
+        <TouchableOpacity
+          onPress={goToToday}
+          style={styles.todayButton}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.todayButtonText}>Hoy</Text>
+        </TouchableOpacity>
       </View>
 
+      {/* Controles de navegación */}
+      <View style={styles.navigationContainer}>
+        <TouchableOpacity
+          onPress={goToPreviousWeek}
+          style={styles.navButton}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="chevron-back" size={20} color="#1a365d" />
+        </TouchableOpacity>
+
+        <Text style={styles.weekRangeText}>
+          {format(currentWeekStart, 'd MMM', { locale: es })} - {format(addDays(currentWeekStart, 6), 'd MMM yyyy', { locale: es })}
+        </Text>
+
+        <TouchableOpacity
+          onPress={goToNextWeek}
+          style={styles.navButton}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="chevron-forward" size={20} color="#1a365d" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Días de la semana */}
       <FlatList
-        data={Array.from({ length: daysInMonth }, (_, i) => i + 1)}
+        data={weekDays}
         horizontal
         showsHorizontalScrollIndicator={false}
-        keyExtractor={(item) => item.toString()}
+        keyExtractor={(item) => item.toISOString()}
         renderItem={renderItem}
         contentContainerStyle={[
           styles.scrollContainer,
           { paddingHorizontal: isWeb ? 10 : 16 },
         ]}
+        scrollEnabled={false} // Deshabilitamos scroll ya que navegamos con botones
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    backgroundColor: '#ffffff',
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  dateHeaderContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  dateInfoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectedDay: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#1a365d',
+    marginRight: 12,
+  },
+  dateTextContainer: {
+    justifyContent: 'center',
+  },
+  selectedDateText: {
+    fontSize: 16,
+    color: '#1a365d',
+    textTransform: 'capitalize',
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  selectedMonthText: {
+    fontSize: 14,
+    color: '#6c757d',
+    textTransform: 'capitalize',
+    lineHeight: 18,
+  },
+  todayButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#e2e8f0',
+  },
+  todayButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1a365d',
+  },
+  navigationContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    marginBottom: 16,
+  },
+  navButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#f1f5f9',
+    minWidth: 40,
+    alignItems: 'center',
+  },
+  weekRangeText: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    fontWeight: '500',
+  },
   scrollContainer: {
     paddingVertical: 8,
+    justifyContent: 'space-around',
   },
   dayContainer: {
-    width: 40,
+    width: 44,
     height: 60,
     borderRadius: 12,
-    marginHorizontal: 4,
+    marginHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
@@ -122,24 +268,39 @@ const styles = StyleSheet.create({
   selectedDayContainer: {
     backgroundColor: '#1a365d',
   },
+  todayContainer: {
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+  },
   dayText: {
     fontSize: 16,
     color: '#212529',
     fontWeight: '600',
   },
   dayLetter: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#6c757d',
-    fontWeight: '400',
+    fontWeight: '500',
+    marginBottom: 2,
   },
   selectedDayText: {
     color: 'white',
+  },
+  todayText: {
+    color: '#1a365d',
+    fontWeight: '700',
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#1a365d',
+    backgroundColor: '#ef4444',
     marginTop: 2,
+    position: 'absolute',
+    bottom: 4,
+  },
+  selectedDot: {
+    backgroundColor: 'white',
   },
 });

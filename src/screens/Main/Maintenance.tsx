@@ -10,7 +10,8 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { format, isSameDay } from 'date-fns';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import CalendarScroller from '../../components/maintenance/CalendarScroller';
 import MonthSelectorModal from '../../components/maintenance/MonthSelectorModal';
 import AddMaintenanceModal from '../../screens/modales/maintenance/Add_Maintenance_Modal';
@@ -58,14 +59,8 @@ export default function Maintenance() {
     isSameLocalDay(m.date, selectedDate)
   );
 
-  const maintenanceDates = maintenances.map((m) => {
-    const date = new Date(m.date);
-    return new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate()
-    );
-  });
+  // Cambio aquí: ahora maintenanceDates es string[] en lugar de Date[]
+  const maintenanceDates = maintenances.map((m) => m.date);
 
   const fetchMaintenances = async () => {
     try {
@@ -145,6 +140,7 @@ export default function Maintenance() {
       }
 
       await fetchMaintenances();
+      setShowAddModal(false);
     } catch (err) {
       console.error(err);
       Alert.alert('Error', 'No se pudo guardar el mantenimiento');
@@ -153,28 +149,57 @@ export default function Maintenance() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
+      {/* Header mejorado */}
       <View
         style={{
-          padding: 16,
+          paddingHorizontal: 16,
+          paddingTop: Platform.OS === 'ios' ? 60 : Platform.OS === 'android' ? 40 : 20,
+          paddingBottom: 16,
+          backgroundColor: '#ffffff',
+          borderBottomWidth: 1,
+          borderBottomColor: '#e2e8f0',
+        }}
+      >
+        <View style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
-        }}
-      >
-        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1a365d' }}>
-          Mantenimiento
-        </Text>
-        <TouchableOpacity
-          style={{ flexDirection: 'row', alignItems: 'center' }}
-          onPress={() => setShowMonthModal(true)}
-        >
-          <Ionicons name="calendar-outline" size={18} color="#1a365d" />
-          <Text style={{ marginLeft: 4, color: '#1a365d' }}>
-            {format(currentMonth, 'MMMM yyyy')}
+        }}>
+          <Text style={{ 
+            fontSize: 28, 
+            fontWeight: 'bold', 
+            color: '#1a1a1a' 
+          }}>
+            Mantenimiento
           </Text>
-        </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={{ 
+              flexDirection: 'row', 
+              alignItems: 'center',
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              backgroundColor: '#f1f5f9',
+              borderRadius: 8,
+              minHeight: 44,
+            }}
+            onPress={() => setShowMonthModal(true)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="calendar-outline" size={18} color="#1a365d" />
+            <Text style={{ 
+              marginLeft: 6, 
+              color: '#1a365d',
+              fontWeight: '500',
+              fontSize: 14,
+            }}>
+              {format(currentMonth, 'MMMM yyyy', { locale: es })}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
+      {/* Calendario */}
       <CalendarScroller
         selectedDate={selectedDate}
         currentMonth={currentMonth}
@@ -182,37 +207,80 @@ export default function Maintenance() {
         maintenanceDates={maintenanceDates}
       />
 
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {/* Lista de mantenimientos */}
+      <ScrollView 
+        style={{ flex: 1 }}
+        contentContainerStyle={{ 
+          padding: 16,
+          paddingBottom: 100,
+        }}
+      >
         {filteredMaintenances.length === 0 ? (
-          <Text style={{ textAlign: 'center', color: '#6c757d' }}>
-            No hay mantenimientos este día.
-          </Text>
+          <View style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingVertical: 40,
+          }}>
+            <Ionicons name="calendar-outline" size={64} color="#cbd5e1" />
+            <Text style={{ 
+              textAlign: 'center', 
+              color: '#64748b',
+              fontSize: 16,
+              marginTop: 16,
+              fontWeight: '500',
+            }}>
+              No hay mantenimientos este día
+            </Text>
+            <Text style={{ 
+              textAlign: 'center', 
+              color: '#94a3b8',
+              fontSize: 14,
+              marginTop: 4,
+            }}>
+              Toca el botón + para agregar uno nuevo
+            </Text>
+          </View>
         ) : (
-          filteredMaintenances.map((m) => (
-            <TouchableOpacity
-              key={m.id}
-              onPress={() => {
-                if (deletingId === m.id) return;
-                setSelectedMaintenanceId(m.id);
-                setEditModalVisible(true);
-              }}
-              disabled={deletingId === m.id}
-            >
-
-              <Maintenance_Card
-                title={m.title}
-                responsible={m.responsible}
-                location={m.location}
-                device={m.device}
-                status={m.status}
-                isDeleting={deletingId === m.id} // 👈 aquí pasas la prop
-              />
-
-            </TouchableOpacity>
-          ))
+          <>
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '600',
+              color: '#1a365d',
+              marginBottom: 16,
+            }}>
+              Mantenimientos ({filteredMaintenances.length})
+            </Text>
+            
+            {filteredMaintenances.map((m, index) => (
+              <TouchableOpacity
+                key={m.id}
+                onPress={() => {
+                  if (deletingId === m.id) return;
+                  setSelectedMaintenanceId(m.id);
+                  setEditModalVisible(true);
+                }}
+                disabled={deletingId === m.id}
+                style={{
+                  marginBottom: index === filteredMaintenances.length - 1 ? 0 : 12,
+                }}
+                activeOpacity={0.7}
+              >
+                <Maintenance_Card
+                  title={m.title}
+                  responsible={m.responsible}
+                  location={m.location}
+                  device={m.device}
+                  status={m.status}
+                  isDeleting={deletingId === m.id}
+                />
+              </TouchableOpacity>
+            ))}
+          </>
         )}
       </ScrollView>
 
+      {/* Floating Action Button */}
       <TouchableOpacity
         onPress={() => setShowAddModal(true)}
         style={{
@@ -225,16 +293,28 @@ export default function Maintenance() {
           right: 24,
           justifyContent: 'center',
           alignItems: 'center',
-          elevation: 5,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: 4,
+          },
+          shadowOpacity: 0.3,
+          shadowRadius: 8,
         }}
+        activeOpacity={0.8}
       >
         <Ionicons name="add" size={28} color="white" />
       </TouchableOpacity>
 
+      {/* Modales */}
       <MonthSelectorModal
         visible={showMonthModal}
         onClose={() => setShowMonthModal(false)}
-        onSelectMonth={(date) => setCurrentMonth(date)}
+        onSelectMonth={(date) => {
+          setCurrentMonth(date);
+          setShowMonthModal(false);
+        }}
         currentMonth={currentMonth}
       />
 
@@ -248,9 +328,7 @@ export default function Maintenance() {
         visible={editModalVisible}
         maintenanceId={selectedMaintenanceId}
         onClose={() => setEditModalVisible(false)}
-        onSuccess={fetchMaintenances}
-        setDeletingId={setDeletingId}
-      />
+        onSuccess={fetchMaintenances} deviceId={''} date={''}      />
     </View>
   );
 }
