@@ -4,9 +4,8 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useAuth } from '../../context/Auth_Context';
 import { getRooms } from '../../api/room_Api';
 
@@ -47,7 +46,23 @@ const Room_List = ({ refresh }) => {
 
   const handleVerReporte = (deviceId) => {
     console.log('Ver reporte para dispositivo:', deviceId);
-    // Aquí puedes hacer navegación si quieres
+  };
+
+  const renderSensorIcon = (type) => {
+    switch (type) {
+      case 'mq4':
+        return <MaterialCommunityIcons name="cloud-outline" size={24} color="#888" />;
+      case 'pir':
+        return <FontAwesome5 name="walking" size={20} color="#888" />;
+      case 'dht22':
+      default:
+        return (
+          <View style={{ flexDirection: 'row', gap: 5 }}>
+            <Ionicons name="thermometer-outline" size={20} color="#888" />
+            <Ionicons name="water-outline" size={20} color="#888" />
+          </View>
+        );
+    }
   };
 
   return (
@@ -56,18 +71,24 @@ const Room_List = ({ refresh }) => {
         <View key={room._id} style={styles.habitacionContainer}>
           <Text style={styles.habitacionTitle}>{room.name}</Text>
           <View style={styles.dispositivosGrid}>
-            {(devicesByRoom[room._id] || []).map((device) => (
-              <View key={device._id} style={styles.dispositivoCard}>
-                <Text style={styles.dispositivoTitle}>{device.name}</Text>
-                <TouchableOpacity
-                  style={styles.reporteButton}
-                  onPress={() => handleVerReporte(device._id)}
-                >
-                  <Text style={styles.reporteButtonText}>Ver reporte</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#666" />
-                </TouchableOpacity>
-              </View>
-            ))}
+            {(devicesByRoom[room._id] || []).map((device) => {
+              const sensorType = device.sensors?.[0]?.type;
+              return (
+                <View key={device._id} style={styles.dispositivoCard}>
+                  <View style={styles.iconTopRight}>
+                    {renderSensorIcon(sensorType)}
+                  </View>
+                  <Text style={styles.dispositivoTitle}>{device.name}</Text>
+                  <TouchableOpacity
+                    style={styles.reporteButton}
+                    onPress={() => handleVerReporte(device._id)}
+                  >
+                    <Text style={styles.reporteButtonText}>Ver información</Text>
+                    <Ionicons name="chevron-forward" size={16} color="#666" />
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
           </View>
         </View>
       ))}
@@ -100,12 +121,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 2.22,
     elevation: 3,
+    position: 'relative',
+  },
+  iconTopRight: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    gap: 5,
   },
   dispositivoTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#1a365d',
     marginBottom: 10,
+    paddingRight: 30,
   },
   reporteButton: {
     flexDirection: 'row',
