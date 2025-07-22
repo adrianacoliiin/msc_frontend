@@ -11,6 +11,7 @@ import Bottom_Nav from '../../components/nav/Bottom_nav';
 import Sidebar_Nav from '../../components/nav/Side_bar_nav';
 import Sensor_Detail_DHT22 from '../../components/Sensor_Details/Sensor_Detail_DHT22';
 import Sensor_Detail_PIR from '../../components/Sensor_Details/Sensor_Detail_PIR';
+import Sensor_Detail_MQ4 from '../../components/Sensor_Details/Sensor_Detail_MQ4';
 
 export default function Home() {
   const [tab, setTab] = useState(0);
@@ -54,6 +55,14 @@ if (selectedDevice?.deviceId && selectedDevice?.deviceName && selectedDevice?.se
     case 'pir':
       return (
         <Sensor_Detail_PIR
+          deviceId={selectedDevice.deviceId}
+          deviceName={selectedDevice.deviceName}
+          onBack={() => setSelectedDevice(null)}
+        />
+      );
+      case 'mq4':
+      return (
+        <Sensor_Detail_MQ4
           deviceId={selectedDevice.deviceId}
           deviceName={selectedDevice.deviceName}
           onBack={() => setSelectedDevice(null)}
