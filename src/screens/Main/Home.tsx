@@ -10,6 +10,7 @@ import Profile from './Profile';
 import Bottom_Nav from '../../components/nav/Bottom_nav';
 import Sidebar_Nav from '../../components/nav/Side_bar_nav';
 import Sensor_Detail_DHT22 from '../../components/Sensor_Details/Sensor_Detail_DHT22';
+import Sensor_Detail_PIR from '../../components/Sensor_Details/Sensor_Detail_PIR';
 
 export default function Home() {
   const [tab, setTab] = useState(0);
@@ -40,15 +41,30 @@ export default function Home() {
     if (tab === 2) {
       console.log('TAB 2 - selectedDevice:', selectedDevice);
 
-      if (selectedDevice?.deviceId && selectedDevice?.deviceName) {
-        return (
-          <Sensor_Detail_DHT22
-            deviceId={selectedDevice.deviceId}
-            deviceName={selectedDevice.deviceName}
-            onBack={() => setSelectedDevice(null)}
-          />
-        );
-      } else {
+if (selectedDevice?.deviceId && selectedDevice?.deviceName && selectedDevice?.sensorType) {
+  switch (selectedDevice.sensorType) {
+    case 'dht22':
+      return (
+        <Sensor_Detail_DHT22
+          deviceId={selectedDevice.deviceId}
+          deviceName={selectedDevice.deviceName}
+          onBack={() => setSelectedDevice(null)}
+        />
+      );
+    case 'pir':
+      return (
+        <Sensor_Detail_PIR
+          deviceId={selectedDevice.deviceId}
+          deviceName={selectedDevice.deviceName}
+          onBack={() => setSelectedDevice(null)}
+        />
+      );
+    default:
+      console.warn('❗ Sensor type no reconocido:', selectedDevice.sensorType);
+      return null;
+  }
+}
+ else {
         console.warn('❗TAB 2 activo pero no hay selectedDevice válido');
       }
     }
