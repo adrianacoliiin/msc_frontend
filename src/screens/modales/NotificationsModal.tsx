@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getPendingUsers, updateUserStatus, PendingUser } from '../../api/notificationApi';
 import { websocketService, NotificationData } from '../../api/websocketService';
 import { useAuth } from '../../context/Auth_Context'; 
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface NotificationsModalProps {
@@ -38,7 +39,7 @@ interface Notification {
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClose }) => {
-  const { token, isAuthenticated } = useAuth();  // ← extraemos token e isAuthenticated
+  const { token, isAuthenticated } = useAuth();
 
   const [slideAnim] = useState(new Animated.Value(SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
@@ -137,6 +138,19 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessed: true, isProcessing: false } : n));
         Alert.alert('Éxito', 'Usuario aprobado correctamente');
         setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2000);
+        
+        // 🎯 EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+        try {
+          websocketService.emit('user_status_updated', { 
+            userId: id, 
+            status: 'active',
+            timestamp: new Date().toISOString()
+          });
+          console.log('Evento user_status_updated emitido para usuario aprobado:', id);
+        } catch (wsError) {
+          console.warn('Error emitiendo evento WebSocket:', wsError);
+          // No bloquear el flujo si falla la emisión del evento
+        }
       }
     } catch (error) {
       console.error('Error accepting user:', error);
@@ -166,6 +180,19 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
               if (result.success) {
                 setNotifications(prev => prev.filter(n => n.id !== id));
                 Alert.alert('Éxito', 'Usuario rechazado correctamente');
+                
+                // 🎯 EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+                try {
+                  websocketService.emit('user_status_updated', { 
+                    userId: id, 
+                    status: 'rejected',
+                    timestamp: new Date().toISOString()
+                  });
+                  console.log('Evento user_status_updated emitido para usuario rechazado:', id);
+                } catch (wsError) {
+                  console.warn('Error emitiendo evento WebSocket:', wsError);
+                  // No bloquear el flujo si falla la emisión del evento
+                }
               }
             } catch (error) {
               console.error('Error rejecting user:', error);
