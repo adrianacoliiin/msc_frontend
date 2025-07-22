@@ -57,7 +57,8 @@ const Room_List: React.FC<RoomListProps> = ({ refresh, onSelectDevice }) => {
 
   const handleVerReporte = (device: any) => {
     const { _id, name, sensors, status } = device;
-    const payload = { deviceId: _id, deviceName: name };
+   const payload = { deviceId: _id, deviceName: name, sensorType: sensors?.[0]?.type };
+
 
     if (status !== 'active') {
       Toast.show({
