@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LineChart } from 'react-native-chart-kit';
 import NotificationsModal from '../modales/NotificationsModal';
 import { useAuth } from '../../context/Auth_Context';
+import { usePendingNotifications } from '../../hooks/usePendingNotifications';
 import MonitoringGaugeCard from '../../components/monitoring/MonitoringGaugeCard';
 import RoomStatusCard from '../../components/monitoring/RoomStatusCard';
 import WeeklyChartCard from '../../components/monitoring/WeeklyChartCard';
@@ -30,6 +31,23 @@ export default function Monitoreo() {
 
   const isAdmin = user?.role === 'admin';
   const isWebDesktop = Platform.OS === 'web' && width >= 768;
+
+  // Hook para notificaciones pendientes - solo para admins
+  const { pendingCount, refreshPendingCount } = usePendingNotifications();
+
+  // Función para manejar el cierre del modal y refrescar contador
+  const handleCloseNotifications = () => {
+    setShowNotifications(false);
+    // Refrescar el contador al cerrar el modal por si hubo cambios
+    refreshPendingCount();
+  };
+
+  // Formatear el número del badge (máximo 99+)
+  const formatBadgeNumber = (count: number) => {
+    if (count === 0) return '';
+    if (count > 99) return '99+';
+    return count.toString();
+  };
 
   // Datos de ejemplo para móvil
   const habitaciones = [
@@ -164,6 +182,26 @@ export default function Monitoreo() {
     </View>
   );
 
+  // Componente del botón de notificaciones con badge dinámico
+  const renderNotificationButton = () => {
+    if (!isAdmin) return null;
+
+    return (
+      <TouchableOpacity 
+        style={styles.notificationButton} 
+        onPress={() => setShowNotifications(true)}
+        activeOpacity={0.8}
+      >
+        <Ionicons name="notifications" size={24} color="#fff" />
+        {pendingCount > 0 && (
+          <View style={styles.notificationBadge}>
+            <Text style={styles.badgeText}>{formatBadgeNumber(pendingCount)}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
   // Web Desktop
   if (isWebDesktop) {
     return (
@@ -211,15 +249,17 @@ export default function Monitoreo() {
             </View>
           </View>
         </ScrollView>
+        
+        {/* Botón de notificaciones para web */}
+        {renderNotificationButton()}
+        
+        {/* Modal de notificaciones */}
         {isAdmin && (
-          <TouchableOpacity style={styles.notificationButton} onPress={() => setShowNotifications(true)}>
-            <Ionicons name="notifications" size={24} color="#fff" />
-            <View style={styles.notificationBadge}>
-              <Text style={styles.badgeText}>3</Text>
-            </View>
-          </TouchableOpacity>
+          <NotificationsModal 
+            visible={showNotifications} 
+            onClose={handleCloseNotifications} 
+          />
         )}
-        {isAdmin && <NotificationsModal visible={showNotifications} onClose={() => setShowNotifications(false)} />}
       </SafeAreaView>
     );
   }
@@ -228,14 +268,15 @@ export default function Monitoreo() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
-       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Monitoreo</Text>
-      </View>
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Monitoreo</Text>
+        </View>
      
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.habitacionesScroll} contentContainerStyle={styles.habitacionesContainer}>
           {habitaciones.map((h, i) => renderHabitacion(h, i))}
         </ScrollView>
+        
         {/* Feedback */}
         <View style={styles.feedbackContainer}>
           <View style={styles.feedbackHeader}>
@@ -258,6 +299,7 @@ export default function Monitoreo() {
             </View>
           </View>
         </View>
+        
         {/* Chart Mobile */}
         <View style={styles.chartContainer}>
           <View style={styles.chartHeader}>
@@ -284,15 +326,17 @@ export default function Monitoreo() {
           </View>
         </View>
       </ScrollView>
+      
+      {/* Botón de notificaciones para móvil */}
+      {renderNotificationButton()}
+      
+      {/* Modal de notificaciones */}
       {isAdmin && (
-        <TouchableOpacity style={styles.notificationButton} onPress={() => setShowNotifications(true)}>
-          <Ionicons name="notifications" size={24} color="#fff" />
-          <View style={styles.notificationBadge}>
-            <Text style={styles.badgeText}>3</Text>
-          </View>
-        </TouchableOpacity>
+        <NotificationsModal 
+          visible={showNotifications} 
+          onClose={handleCloseNotifications} 
+        />
       )}
-      {isAdmin && <NotificationsModal visible={showNotifications} onClose={() => setShowNotifications(false)} />}
     </SafeAreaView>
   );
 }
@@ -341,11 +385,52 @@ const styles = StyleSheet.create({
   calendarIcon: { marginRight: 4 },
   chartWrapper: { alignItems: 'center' },
   chart: { borderRadius: 10 },
-  notificationButton: { position: 'absolute', bottom: 20, right: 20, backgroundColor: '#1a365d', width: 56, height: 56, borderRadius: 28,
-    justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8 },
-  notificationBadge: { position: 'absolute', top: -5, right: -5, backgroundColor: '#FF4444', width: 20, height: 20, borderRadius: 10,
-    justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: '#fff' },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
+  
+  // Estilos del botón de notificaciones mejorado
+  notificationButton: { 
+    position: 'absolute', 
+    bottom: 20, 
+    right: 20, 
+    backgroundColor: '#1a365d', 
+    width: 56, 
+    height: 56, 
+    borderRadius: 28,
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    shadowColor: '#000', 
+    shadowOffset: { width: 0, height: 4 }, 
+    shadowOpacity: 0.3, 
+    shadowRadius: 8, 
+    elevation: 8,
+    // Añadir efecto de hover para web
+    ...(Platform.OS === 'web' && {
+      cursor: 'pointer',
+      transition: 'all 0.2s ease',
+    }),
+  },
+  
+  // Badge de notificaciones mejorado - solo visible cuando hay notificaciones
+  notificationBadge: { 
+    position: 'absolute', 
+    top: -5, 
+    right: -5, 
+    backgroundColor: '#FF4444', 
+    minWidth: 20, 
+    height: 20, 
+    borderRadius: 10,
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    borderWidth: 2, 
+    borderColor: '#fff',
+    paddingHorizontal: 6, // Para números de más de 1 dígito
+  },
+  
+  badgeText: { 
+    color: '#fff', 
+    fontSize: 10, 
+    fontWeight: 'bold',
+    lineHeight: 12, // Mejor centrado vertical
+  },
   
   // Web styles - Diseño Bento mejorado
   webScrollContainer: {

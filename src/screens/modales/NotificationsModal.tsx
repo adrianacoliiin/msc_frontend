@@ -12,12 +12,15 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getPendingUsers, updateUserStatus, PendingUser } from '../../api/notificationApi';
 import { websocketService, NotificationData } from '../../api/websocketService';
 import { useAuth } from '../../context/Auth_Context'; 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get('window');
+const isWeb = Platform.OS === 'web';
 
 interface NotificationsModalProps {
   visible: boolean;
@@ -35,13 +38,15 @@ interface Notification {
   createdAt: string;
   isProcessed: boolean;
   isProcessing?: boolean;
+  isRejected?: boolean;
 }
 
 const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClose }) => {
-  const { token, isAuthenticated } = useAuth();  // ← extraemos token e isAuthenticated
+  const { token, isAuthenticated } = useAuth();
 
-  const [slideAnim] = useState(new Animated.Value(SCREEN_HEIGHT));
+  const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
+  const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,6 +72,7 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
         createdAt: user.createdAt,
         isProcessed: false,
         isProcessing: false,
+        isRejected: false,
       }));
       setNotifications(formattedNotifications);
     } catch (error) {
@@ -100,6 +106,7 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
           createdAt: data.createdAt,
           isProcessed: false,
           isProcessing: false,
+          isRejected: false,
         };
         setNotifications(prev => {
           if (!prev.some(n => n.id === newNotification.id)) {
@@ -118,10 +125,35 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
 
   // Animaciones
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(overlayOpacity, { toValue: visible ? 1 : 0, duration: visible ? 300 : 200, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: visible ? 0 : SCREEN_HEIGHT, duration: visible ? 500 : 300, useNativeDriver: true }),
-    ]).start();
+    if (isWeb) {
+      // Animación para web (centrado con escala)
+      Animated.parallel([
+        Animated.timing(overlayOpacity, { 
+          toValue: visible ? 1 : 0, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+        Animated.timing(scaleAnim, { 
+          toValue: visible ? 1 : 0.8, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+      ]).start();
+    } else {
+      // Animación para móvil (deslizar desde abajo)
+      Animated.parallel([
+        Animated.timing(overlayOpacity, { 
+          toValue: visible ? 1 : 0, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+        Animated.timing(slideAnim, { 
+          toValue: visible ? 0 : SCREEN_HEIGHT, 
+          duration: visible ? 500 : 300, 
+          useNativeDriver: true 
+        }),
+      ]).start();
+    }
   }, [visible]);
 
   const handleAccept = async (id: string) => {
@@ -137,6 +169,19 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessed: true, isProcessing: false } : n));
         Alert.alert('Éxito', 'Usuario aprobado correctamente');
         setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2000);
+        
+        //  EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+        try {
+          websocketService.emit('user_status_updated', { 
+            userId: id, 
+            status: 'active',
+            timestamp: new Date().toISOString()
+          });
+          console.log('Evento user_status_updated emitido para usuario aprobado:', id);
+        } catch (wsError) {
+          console.warn('Error emitiendo evento WebSocket:', wsError);
+          // No bloquear el flujo si falla la emisión del evento
+        }
       }
     } catch (error) {
       console.error('Error accepting user:', error);
@@ -146,36 +191,74 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
   };
 
   const handleReject = async (id: string) => {
+    console.log('INICIANDO PROCESO DE RECHAZO para usuario ID:', id);
+    
     if (!isAuthenticated || !token) {
+      console.log('Error: Usuario no autenticado');
       Alert.alert('No autenticado', 'Por favor inicia sesión para continuar.');
       return;
     }
 
-    Alert.alert(
-      'Confirmar rechazo',
-      '¿Estás seguro de que deseas rechazar esta solicitud?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Rechazar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
-              const result = await updateUserStatus(token, id, 'rejected');
-              if (result.success) {
-                setNotifications(prev => prev.filter(n => n.id !== id));
-                Alert.alert('Éxito', 'Usuario rechazado correctamente');
-              }
-            } catch (error) {
-              console.error('Error rejecting user:', error);
-              setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
-              Alert.alert('Error', 'No se pudo rechazar el usuario. Inténtalo de nuevo.');
-            }
-          }
+    console.log('Usuario autenticado, procesando directamente...');
+    console.log('*** PROCESANDO RECHAZO SIN CONFIRMACIÓN ***');
+    
+    try {
+      // Mostrar estado de procesando
+      console.log('Cambiando estado a "procesando"...');
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: true } : n));
+      
+      console.log('Enviando request a la API...');
+      console.log('URL completa que se va a llamar:', `http://192.168.1.65:3001/auth/users/${id}/status`);
+      console.log('Body que se va a enviar:', JSON.stringify({ status: 'rejected' }));
+      console.log('Token presente:', !!token);
+      
+      const result = await updateUserStatus(token, id, 'rejected');
+      
+      console.log('Respuesta completa de la API:', JSON.stringify(result, null, 2));
+      
+      if (result && result.success) {
+        console.log('*** USUARIO RECHAZADO EXITOSAMENTE ***');
+        
+        // Cambiar a estado rechazado en lugar de remover inmediatamente
+        setNotifications(prev => prev.map(n => n.id === id ? { 
+          ...n, 
+          isRejected: true, 
+          isProcessing: false 
+        } : n));
+        
+        console.log('Mostrando alerta de éxito');
+        Alert.alert('Éxito', 'Usuario rechazado correctamente');
+        
+        // Remover de la lista después de 2 segundos
+        setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2000);
+        
+        //  EMISIÓN DE EVENTO WEBSOCKET PARA ACTUALIZAR CONTADOR
+        try {
+          websocketService.emit('user_status_updated', { 
+            userId: id, 
+            status: 'rejected',
+            timestamp: new Date().toISOString()
+          });
+          console.log('Evento user_status_updated emitido para usuario rechazado:', id);
+        } catch (wsError) {
+          console.warn('Error emitiendo evento WebSocket:', wsError);
         }
-      ]
-    );
+      } else {
+        console.log('API retornó success: false');
+        throw new Error(result?.message || 'La API retornó un error');
+      }
+    } catch (error) {
+      console.error('*** ERROR COMPLETO al rechazar usuario ***:', error);
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack available');
+      
+      // Revertir el estado de procesando en caso de error
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isProcessing: false } : n));
+      
+      // Mostrar mensaje de error específico
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+      console.log('Mostrando alerta de error:', errorMessage);
+      Alert.alert('Error', `No se pudo rechazar el usuario: ${errorMessage}`);
+    }
   };
 
   const handleBackdropPress = () => onClose();
@@ -185,7 +268,7 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
   });
 
   const renderNotification = (n: Notification) => (
-    <View key={n.id} style={styles.notificationCard}>
+    <View key={n.id} style={isWeb ? styles.notificationCardWeb : styles.notificationCard}>
       <View style={styles.notificationContent}>
         <Text style={styles.notificationTitle}>{n.title}</Text>
         <Text style={styles.notificationDetail}>Nombre: {n.name} {n.last_name}</Text>
@@ -194,15 +277,21 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
         <Text style={styles.notificationDate}>{formatDate(n.createdAt)}</Text>
       </View>
 
-      {!n.isProcessed && !n.isProcessing && (
+      {!n.isProcessed && !n.isProcessing && !n.isRejected && (
         <View style={styles.actionButtons}>
           <TouchableOpacity style={styles.acceptButton} onPress={() => handleAccept(n.id)}>
             <Text style={styles.acceptText}>Aceptar</Text>
             <Ionicons name="checkmark" size={16} color="#fff" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.rejectButton} onPress={() => handleReject(n.id)}>
+          <TouchableOpacity 
+            style={styles.rejectButton} 
+            onPress={() => {
+              console.log('Botón de rechazo presionado para usuario:', n.id);
+              handleReject(n.id);
+            }}
+          >
             <Text style={styles.rejectText}>Rechazar</Text>
-            <Ionicons name="close" size={16} color="#666" />
+            <Ionicons name="close" size={16} color="#fff" />
           </TouchableOpacity>
         </View>
       )}
@@ -220,9 +309,65 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
           <Text style={styles.processedText}>Procesado</Text>
         </View>
       )}
+
+      {n.isRejected && (
+        <View style={styles.rejectedBadge}>
+          <Ionicons name="close-circle" size={20} color="#dc3545" />
+          <Text style={styles.rejectedText}>Rechazado</Text>
+        </View>
+      )}
     </View>
   );
 
+  // Renderizado para Web
+  if (isWeb) {
+    return (
+      <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+        <TouchableWithoutFeedback onPress={handleBackdropPress}>
+          <Animated.View style={[styles.overlayWeb, { opacity: overlayOpacity }]}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[
+                styles.modalContainerWeb, 
+                { transform: [{ scale: scaleAnim }] }
+              ]}>
+                <View style={styles.header}>
+                  <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                    <Ionicons name="close" size={24} color="#333" />
+                  </TouchableOpacity>
+                  <Text style={styles.headerTitle}>Notificaciones</Text>
+                  <TouchableOpacity onPress={handleRefresh} style={styles.refreshButton}>
+                    <Ionicons name="refresh" size={24} color={refreshing ? "#203D7F" : "#333"} />
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView
+                  style={styles.contentWeb}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+                >
+                  {loading ? (
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator size="large" color="#203D7F" />
+                      <Text style={styles.loadingText}>Cargando notificaciones...</Text>
+                    </View>
+                  ) : notifications.length === 0 ? (
+                    <View style={styles.emptyContainer}>
+                      <Ionicons name="notifications-off" size={48} color="#ccc" />
+                      <Text style={styles.emptyText}>No hay notificaciones pendientes</Text>
+                    </View>
+                  ) : (
+                    notifications.map(renderNotification)
+                  )}
+                </ScrollView>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    );
+  }
+
+  // Renderizado para Mobile (original)
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={handleBackdropPress}>
@@ -267,6 +412,7 @@ const NotificationsModal: React.FC<NotificationsModalProps> = ({ visible, onClos
 };
 
 const styles = StyleSheet.create({
+  // Estilos para móvil (originales)
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -278,26 +424,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     maxHeight: SCREEN_HEIGHT * 0.8,
     minHeight: SCREEN_HEIGHT * 0.6,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  backButton: {
-    padding: 5,
-  },
-  refreshButton: {
-    padding: 5,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
   },
   content: {
     flex: 1,
@@ -319,6 +445,75 @@ const styles = StyleSheet.create({
     elevation: 3,
     borderWidth: 1,
     borderColor: '#f0f0f0',
+  },
+  
+  // Estilos específicos para web
+  overlayWeb: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContainerWeb: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 600,
+    maxHeight: SCREEN_HEIGHT * 0.8,
+    minHeight: 400,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 25,
+    elevation: 25,
+  },
+  contentWeb: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  notificationCardWeb: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  
+  // Estilos comunes
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  backButton: {
+    padding: 5,
+  },
+  refreshButton: {
+    padding: 5,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
   },
   notificationContent: {
     marginBottom: 12,
@@ -365,7 +560,7 @@ const styles = StyleSheet.create({
   rejectButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#dc3545',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -374,7 +569,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rejectText: {
-    color: '#666',
+    color: '#fff',
     fontSize: 14,
     fontWeight: '500',
     marginRight: 4,
@@ -391,6 +586,22 @@ const styles = StyleSheet.create({
   },
   processedText: {
     color: '#4CAF50',
+    fontSize: 12,
+    fontWeight: '500',
+    marginLeft: 4,
+  },
+  rejectedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fdf0f0',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+  },
+  rejectedText: {
+    color: '#dc3545',
     fontSize: 12,
     fontWeight: '500',
     marginLeft: 4,

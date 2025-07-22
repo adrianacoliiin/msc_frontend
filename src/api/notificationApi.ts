@@ -27,6 +27,9 @@ export interface UpdateUserStatusResponse {
 
 // Obtener usuarios pendientes de aprobación
 export const getPendingUsers = async (token: string): Promise<PendingUser[]> => {
+  console.log('API: Obteniendo usuarios pendientes...');
+  console.log('URL:', `${BASE_URL}/pending`);
+  
   const res = await fetch(`${BASE_URL}/pending`, {
     method: 'GET',
     headers: {
@@ -36,11 +39,14 @@ export const getPendingUsers = async (token: string): Promise<PendingUser[]> => 
   });
 
   const result = await res.json();
+  console.log('API Response (getPendingUsers):', result);
   
   if (!result.success) {
+    console.error('Error en getPendingUsers:', result.error);
     throw new Error(result.error || 'Failed to fetch pending users');
   }
 
+  console.log('Usuarios pendientes obtenidos:', result.data.length);
   return result.data;
 };
 
@@ -50,22 +56,58 @@ export const updateUserStatus = async (
   userId: string, 
   status: 'active' | 'rejected'
 ): Promise<UpdateUserStatusResponse> => {
-  const res = await fetch(`${BASE_URL}/${userId}/status`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ status }),
+  const url = `${BASE_URL}/${userId}/status`;
+  const body = { status };
+  
+  console.log('API: Actualizando estado de usuario...');
+  console.log('URL:', url);
+  console.log('Method: PATCH');
+  console.log('Body:', JSON.stringify(body, null, 2));
+  console.log('Headers:', {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token ? '[TOKEN PRESENTE]' : '[TOKEN FALTANTE]'}`
   });
 
-  const result = await res.json();
-  
-  if (!result.success) {
-    throw new Error(result.error || 'Failed to update user status');
-  }
+  try {
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(body),
+    });
 
-  return result;
+    console.log('Response Status:', res.status);
+    console.log('Response Headers:', res.headers);
+
+    const result = await res.json();
+    console.log('API Response (updateUserStatus):', JSON.stringify(result, null, 2));
+    
+    if (!res.ok) {
+      console.error('HTTP Error:', res.status, res.statusText);
+      console.error('Response:', result);
+      throw new Error(`HTTP ${res.status}: ${result.error || result.message || 'Request failed'}`);
+    }
+    
+    if (!result.success) {
+      console.error('API Error:', result.error || result.message);
+      throw new Error(result.error || result.message || 'Failed to update user status');
+    }
+
+    console.log('Usuario actualizado exitosamente:', result.data);
+    return result;
+
+  } catch (error) {
+    console.error('FETCH ERROR:', error);
+    
+    if (error instanceof TypeError) {
+      console.error('Network error - verifica que el servidor esté corriendo');
+      throw new Error('Error de conexión - verifica que el servidor esté corriendo');
+    }
+    
+    throw error;
+  }
 };
 
 // Obtener todos los usuarios con filtros
@@ -81,6 +123,9 @@ export const getAllUsers = async (
     ...(status && { status })
   });
 
+  console.log('API: Obteniendo todos los usuarios...');
+  console.log('URL:', `${BASE_URL}/users?${params}`);
+
   const res = await fetch(`${BASE_URL}/users?${params}`, {
     method: 'GET',
     headers: {
@@ -90,8 +135,10 @@ export const getAllUsers = async (
   });
 
   const result = await res.json();
+  console.log('API Response (getAllUsers):', result);
   
   if (!result.success) {
+    console.error('Error en getAllUsers:', result.error);
     throw new Error(result.error || 'Failed to fetch users');
   }
 
