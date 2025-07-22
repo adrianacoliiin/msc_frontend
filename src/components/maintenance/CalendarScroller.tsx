@@ -63,56 +63,7 @@ export default function CalendarScroller({
     onSelectDate(today);
   };
 
-  const renderItem = ({ item: date }: { item: Date }) => {
-    const isSelected = isSameDay(date, selectedDate);
-    const isToday = isSameDay(date, new Date());
-    
-    const hasMaintenance = maintenanceDates.some((d) => {
-      const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
-      return isSameDay(startOfDay(dateToCompare), startOfDay(date));
-    });
-
-    const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
-
-    return (
-      <TouchableOpacity
-        style={[
-          styles.dayContainer,
-          isSelected && styles.selectedDayContainer,
-          isToday && !isSelected && styles.todayContainer,
-        ]}
-        onPress={() => onSelectDate(date)}
-        activeOpacity={0.7}
-      >
-        <Text
-          style={[
-            styles.dayLetter,
-            isSelected && styles.selectedDayText,
-            isToday && !isSelected && styles.todayText,
-          ]}
-        >
-          {dayLetter}
-        </Text>
-        <Text
-          style={[
-            styles.dayText,
-            isSelected && styles.selectedDayText,
-            isToday && !isSelected && styles.todayText,
-          ]}
-        >
-          {date.getDate()}
-        </Text>
-        {hasMaintenance && (
-          <View 
-            style={[
-              styles.dot,
-              isSelected && styles.selectedDot
-            ]} 
-          />
-        )}
-      </TouchableOpacity>
-    );
-  };
+  const isSelectedDateToday = isSameDay(selectedDate, new Date());
 
   return (
     <View style={styles.container}>
@@ -132,13 +83,15 @@ export default function CalendarScroller({
           </View>
         </View>
         
-        <TouchableOpacity
-          onPress={goToToday}
-          style={styles.todayButton}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.todayButtonText}>Hoy</Text>
-        </TouchableOpacity>
+        {isSelectedDateToday && (
+          <TouchableOpacity
+            onPress={goToToday}
+            style={styles.todayButton}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.todayButtonText}>Hoy</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Controles de navegación */}
@@ -165,18 +118,68 @@ export default function CalendarScroller({
       </View>
 
       {/* Días de la semana */}
-      <FlatList
-        data={weekDays}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(item) => item.toISOString()}
-        renderItem={renderItem}
-        contentContainerStyle={[
-          styles.scrollContainer,
-          { paddingHorizontal: isWeb ? 10 : 16 },
-        ]}
-        scrollEnabled={false} // Deshabilitamos scroll ya que navegamos con botones
-      />
+      <View style={[
+        styles.calendarWrapper,
+        isWeb && styles.calendarWrapperWeb
+      ]}>
+        <View style={[
+          styles.weekContainer,
+          isWeb && styles.weekContainerWeb
+        ]}>
+          {weekDays.map((date, index) => {
+            const isSelected = isSameDay(date, selectedDate);
+            const isToday = isSameDay(date, new Date());
+            
+            const hasMaintenance = maintenanceDates.some((d) => {
+              const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
+              return isSameDay(startOfDay(dateToCompare), startOfDay(date));
+            });
+
+            const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
+
+            return (
+              <TouchableOpacity
+                key={date.toISOString()}
+                style={[
+                  styles.dayContainer,
+                  isWeb && styles.dayContainerWeb,
+                  isSelected && styles.selectedDayContainer,
+                  isToday && !isSelected && styles.todayContainer,
+                ]}
+                onPress={() => onSelectDate(date)}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.dayLetter,
+                    isSelected && styles.selectedDayText,
+                    isToday && !isSelected && styles.todayText,
+                  ]}
+                >
+                  {dayLetter}
+                </Text>
+                <Text
+                  style={[
+                    styles.dayText,
+                    isSelected && styles.selectedDayText,
+                    isToday && !isSelected && styles.todayText,
+                  ]}
+                >
+                  {date.getDate()}
+                </Text>
+                {hasMaintenance && (
+                  <View 
+                    style={[
+                      styles.dot,
+                      isSelected && styles.selectedDot
+                    ]} 
+                  />
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
     </View>
   );
 }
@@ -252,9 +255,28 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '500',
   },
+  calendarWrapper: {
+    paddingHorizontal: 16,
+  },
+  calendarWrapperWeb: {
+    paddingHorizontal: 24,
+  },
+  weekContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 8,
+  },
+  weekContainerWeb: {
+    justifyContent: 'space-between',
+    paddingHorizontal: 0,
+  },
   scrollContainer: {
     paddingVertical: 8,
     justifyContent: 'space-around',
+  },
+  scrollContainerWeb: {
+    justifyContent: 'space-between',
+    paddingHorizontal: 0,
   },
   dayContainer: {
     width: 44,
@@ -264,6 +286,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
+  },
+  dayContainerWeb: {
+    flex: 1,
+    marginHorizontal: 8,
+    maxWidth: 80,
+    minWidth: 50,
   },
   selectedDayContainer: {
     backgroundColor: '#1a365d',
