@@ -65,6 +65,56 @@ export default function CalendarScroller({
 
   const isSelectedDateToday = isSameDay(selectedDate, new Date());
 
+  // Función para verificar si un día tiene mantenimientos
+  const hasMaintenance = (date: Date) => {
+    if (!maintenanceDates || maintenanceDates.length === 0) {
+      return false;
+    }
+
+    return maintenanceDates.some((maintenanceDate) => {
+      try {
+        let dateToCompare: Date;
+        
+        if (typeof maintenanceDate === 'string') {
+          // Las fechas de MongoDB vienen en UTC, necesitamos tratarlas como locales
+          // Parseamos la fecha como si fuera local, no UTC
+          if (maintenanceDate.includes('T')) {
+            // Formato ISO: "2025-07-22T22:45:00.000Z"
+            // Extraer solo la parte de fecha y tratarla como local
+            const datePart = maintenanceDate.split('T')[0]; // "2025-07-22"
+            const [year, month, day] = datePart.split('-').map(Number);
+            dateToCompare = new Date(year, month - 1, day); // Crear fecha local
+          } else {
+            // Formato simple: "2025-07-22"
+            const [year, month, day] = maintenanceDate.split('-').map(Number);
+            dateToCompare = new Date(year, month - 1, day);
+          }
+        } else {
+          // Si es objeto Date, extraer componentes y crear fecha local
+          const utcDate = new Date(maintenanceDate);
+          dateToCompare = new Date(
+            utcDate.getUTCFullYear(),
+            utcDate.getUTCMonth(), 
+            utcDate.getUTCDate()
+          );
+        }
+
+        // Comparar solo las fechas locales (sin hora)
+        const calendarDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const maintenanceLocalDate = new Date(
+          dateToCompare.getFullYear(), 
+          dateToCompare.getMonth(), 
+          dateToCompare.getDate()
+        );
+        
+        return calendarDate.getTime() === maintenanceLocalDate.getTime();
+      } catch (error) {
+        console.error('Error parsing maintenance date:', maintenanceDate, error);
+        return false;
+      }
+    });
+  };
+
   return (
     <View style={styles.container}>
       {/* Header con fecha seleccionada y botón Hoy */}
@@ -83,7 +133,7 @@ export default function CalendarScroller({
           </View>
         </View>
         
-        {isSelectedDateToday && (
+        {!isSelectedDateToday && (
           <TouchableOpacity
             onPress={goToToday}
             style={styles.todayButton}
@@ -129,11 +179,7 @@ export default function CalendarScroller({
           {weekDays.map((date, index) => {
             const isSelected = isSameDay(date, selectedDate);
             const isToday = isSameDay(date, new Date());
-            
-            const hasMaintenance = maintenanceDates.some((d) => {
-              const dateToCompare = typeof d === 'string' ? parseISO(d) : d;
-              return isSameDay(startOfDay(dateToCompare), startOfDay(date));
-            });
+            const dayHasMaintenance = hasMaintenance(date);
 
             const dayLetter = format(date, 'EEEEEE', { locale: es }).charAt(0).toUpperCase();
 
@@ -167,7 +213,7 @@ export default function CalendarScroller({
                 >
                   {date.getDate()}
                 </Text>
-                {hasMaintenance && (
+                {dayHasMaintenance && (
                   <View 
                     style={[
                       styles.dot,
