@@ -1,5 +1,5 @@
 // maintenance.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -42,6 +42,7 @@ export default function Maintenance() {
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const { token } = useAuth();
 
@@ -55,14 +56,19 @@ export default function Maintenance() {
     );
   };
 
-  const filteredMaintenances = maintenances.filter((m) =>
-    isSameLocalDay(m.date, selectedDate)
+  // Optimización con useMemo
+  const filteredMaintenances = useMemo(() => 
+    maintenances.filter((m) => isSameLocalDay(m.date, selectedDate)),
+    [maintenances, selectedDate]
   );
 
-  // Cambio aquí: ahora maintenanceDates es string[] en lugar de Date[]
-  const maintenanceDates = maintenances.map((m) => m.date);
+  const maintenanceDates = useMemo(() => 
+    maintenances.map((m) => m.date),
+    [maintenances]
+  );
 
   const fetchMaintenances = async () => {
+    setLoading(true);
     try {
       const res = await fetch(`${MAINTENANCE_URL}/maintenance/`, {
         headers: {
@@ -98,7 +104,7 @@ export default function Maintenance() {
           return {
             id: m._id,
             date: m.date,
-            title: 'Mantenimiento programado',
+            title: 'Revisión',
             responsible: userEmail,
             location: roomName,
             device: deviceName,
@@ -111,6 +117,8 @@ export default function Maintenance() {
     } catch (err) {
       console.error('Error en fetchMaintenances:', err);
       Alert.alert('Error', 'No se pudieron cargar los mantenimientos');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -141,6 +149,7 @@ export default function Maintenance() {
 
       await fetchMaintenances();
       setShowAddModal(false);
+      Alert.alert('Éxito', 'Mantenimiento creado correctamente');
     } catch (err) {
       console.error(err);
       Alert.alert('Error', 'No se pudo guardar el mantenimiento');
@@ -185,6 +194,9 @@ export default function Maintenance() {
             }}
             onPress={() => setShowMonthModal(true)}
             activeOpacity={0.7}
+            accessible={true}
+            accessibilityLabel="Seleccionar mes"
+            accessibilityRole="button"
           >
             <Ionicons name="calendar-outline" size={18} color="#1a365d" />
             <Text style={{ 
@@ -214,13 +226,28 @@ export default function Maintenance() {
           padding: 16,
           paddingBottom: 100,
         }}
+        showsVerticalScrollIndicator={false}
       >
-        {filteredMaintenances.length === 0 ? (
+        {loading ? (
           <View style={{
             flex: 1,
             justifyContent: 'center',
             alignItems: 'center',
             paddingVertical: 40,
+          }}>
+            <Text style={{ 
+              color: '#64748b',
+              fontSize: 16,
+            }}>
+              Cargando mantenimientos...
+            </Text>
+          </View>
+        ) : filteredMaintenances.length === 0 ? (
+          <View style={{
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingVertical: 60,
           }}>
             <Ionicons name="calendar-outline" size={64} color="#cbd5e1" />
             <Text style={{ 
@@ -242,41 +269,42 @@ export default function Maintenance() {
             </Text>
           </View>
         ) : (
-          <>
-            <Text style={{
-              fontSize: 18,
-              fontWeight: '600',
-              color: '#1a365d',
-              marginBottom: 16,
-            }}>
-              Mantenimientos ({filteredMaintenances.length})
-            </Text>
-            
-            {filteredMaintenances.map((m, index) => (
-              <TouchableOpacity
-                key={m.id}
-                onPress={() => {
-                  if (deletingId === m.id) return;
-                  setSelectedMaintenanceId(m.id);
-                  setEditModalVisible(true);
-                }}
-                disabled={deletingId === m.id}
-                style={{
-                  marginBottom: index === filteredMaintenances.length - 1 ? 0 : 12,
-                }}
-                activeOpacity={0.7}
-              >
-                <Maintenance_Card
-                  title={m.title}
-                  responsible={m.responsible}
-                  location={m.location}
-                  device={m.device}
-                  status={m.status}
-                  isDeleting={deletingId === m.id}
-                />
-              </TouchableOpacity>
-            ))}
-          </>
+          <View style={{ paddingTop: 8 }}>
+            {filteredMaintenances.map((m, index) => {
+              // Extraer solo la hora programada de la fecha del mantenimiento
+              const scheduledTime = m.date ? new Date(m.date).toLocaleTimeString('es-ES', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+              }) : "11:35";
+
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  onPress={() => {
+                    if (deletingId === m.id) return;
+                    setSelectedMaintenanceId(m.id);
+                    setEditModalVisible(true);
+                  }}
+                  disabled={deletingId === m.id}
+                  activeOpacity={0.7}
+                  accessible={true}
+                  accessibilityLabel={`Editar mantenimiento ${m.title}`}
+                  accessibilityRole="button"
+                >
+                  <Maintenance_Card
+                    title={m.title}
+                    responsible={m.responsible}
+                    location={m.location}
+                    device={m.device}
+                    status={m.status}
+                    isDeleting={deletingId === m.id}
+                    scheduledTime={scheduledTime}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         )}
       </ScrollView>
 
@@ -303,6 +331,9 @@ export default function Maintenance() {
           shadowRadius: 8,
         }}
         activeOpacity={0.8}
+        accessible={true}
+        accessibilityLabel="Agregar nuevo mantenimiento"
+        accessibilityRole="button"
       >
         <Ionicons name="add" size={28} color="white" />
       </TouchableOpacity>
