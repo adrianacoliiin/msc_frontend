@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { useAuth } from '../../context/Auth_Context';
 import * as SecureStore from 'expo-secure-store';
-import Modal from 'react-native-modal';
+import Logout_Modal from '../../screens/modales/profile/Logout_Modal';
 
 interface Props {
   selectedIndex: number;
@@ -23,6 +23,7 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
   const navigation = useNavigation<any>();
   const { logout } = useAuth();
   const [isModalVisible, setIsModalVisible] = useState(false);
+  
 
   const menuItems = [
     { label: 'Dashboard', icon: 'cube-outline' },
@@ -77,35 +78,11 @@ export default function Sidebar_Nav({ selectedIndex, onSelect }: Props) {
         <Text style={styles.label}>Log out</Text>
       </TouchableOpacity>
 
-      <Modal
-        isVisible={isModalVisible}
-        onBackdropPress={() => setIsModalVisible(false)}
-        backdropOpacity={0.4}
-        animationIn="fadeIn"
-        animationOut="fadeOut"
-        useNativeDriver
-      >
-        <View style={styles.modalContent}>
-          <Text style={styles.modalTitle}>¿Cerrar sesión?</Text>
-          <Text style={styles.modalSubtitle}>
-            Tu sesión se cerrará y deberás volver a ingresar.
-          </Text>
-          <View style={styles.modalButtons}>
-            <TouchableOpacity
-              style={[styles.modalButton, styles.cancelButton]}
-              onPress={() => setIsModalVisible(false)}
-            >
-              <Text style={styles.cancelText}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.modalButton, styles.logoutButton]}
-              onPress={handle_Logout}
-            >
-              <Text style={styles.logoutText}>Cerrar sesión</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+  
+      <Logout_Modal
+        visible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+      />
     </View>
   );
 }

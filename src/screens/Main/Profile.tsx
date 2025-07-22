@@ -18,6 +18,7 @@ import { useAuth } from '../../context/Auth_Context';
 import { USERS_URL } from '@env';
 import * as SecureStore from 'expo-secure-store';
 import { useNavigation } from '@react-navigation/native';
+import Logout_Modal from '../modales/profile/Logout_Modal';
 import Toast from 'react-native-toast-message';
 
 interface User {
