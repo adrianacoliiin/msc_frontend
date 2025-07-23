@@ -30,11 +30,18 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (deviceId) {
+useEffect(() => {
+  if (deviceId) {
+    fetchData(); // Llamada inicial
+
+    const intervalId = setInterval(() => {
       fetchData();
-    }
-  }, [deviceId]);
+    }, 10000); // cada 10 segundos (ajusta si quieres)
+
+    return () => clearInterval(intervalId); // limpiar cuando desmonta
+  }
+}, [deviceId]);
+
 
   const fetchData = async () => {
     try {
