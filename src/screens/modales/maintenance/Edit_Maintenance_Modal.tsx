@@ -45,7 +45,7 @@ export default function Edit_Maintenance_Modal({
 
   useEffect(() => {
     if (deviceId && token) {
-      fetch(`${DEVICE_URL}/api/devices/${deviceId}`, {
+      fetch(`${DEVICES_URL}/api/devices/${deviceId}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
