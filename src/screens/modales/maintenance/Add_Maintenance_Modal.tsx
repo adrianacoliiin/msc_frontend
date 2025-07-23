@@ -10,7 +10,9 @@ import {
   Animated,
   Dimensions,
   TouchableWithoutFeedback,
+  ScrollView,
 } from 'react-native';
+import { PanGestureHandler, State } from 'react-native-gesture-handler';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +26,7 @@ const isWeb = Platform.OS === 'web';
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onSave: (data: { date: string; device_id: string; responsible_id: string }) => Promise<void>;
+  onSave: (data: { date: string; device_id: string; responsible_id: string; priority: 'low' | 'medium' | 'high' }) => Promise<void>;
 }
 
 export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Props) {
@@ -34,8 +36,10 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [devices, setDevices] = useState<any[]>([]);
   const [selectedDevice, setSelectedDevice] = useState<string>('');
+  const [selectedPriority, setSelectedPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const { token } = useAuth();
   
   // ID fijo del usuario responsable
@@ -45,6 +49,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
+  const [modalHeightAnim] = useState(new Animated.Value(SCREEN_HEIGHT * 0.6));
 
   useEffect(() => {
     const fetchDevices = async () => {
@@ -66,6 +71,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
 
     if (visible) {
       setLoading(true);
+      setIsExpanded(false); // Reset expansion state
       fetchDevices().finally(() => setLoading(false));
     }
   }, [visible]);
@@ -99,9 +105,53 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
           duration: visible ? 500 : 300, 
           useNativeDriver: true 
         }),
+        Animated.timing(modalHeightAnim, { 
+          toValue: visible ? (isExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6) : SCREEN_HEIGHT * 0.6, 
+          duration: visible ? 500 : 300, 
+          useNativeDriver: false 
+        }),
       ]).start();
     }
-  }, [visible]);
+  }, [visible, isExpanded]);
+
+  // Función para expandir/contraer el modal
+  const toggleExpansion = () => {
+    if (isWeb) return; // Solo para móvil
+    
+    const newExpanded = !isExpanded;
+    setIsExpanded(newExpanded);
+    
+    Animated.timing(modalHeightAnim, {
+      toValue: newExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  // Manejo de gestos para expandir
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationY: new Animated.Value(0) } }],
+    { useNativeDriver: false }
+  );
+
+  const onHandlerStateChange = (event: any) => {
+    if (event.nativeEvent.state === State.END) {
+      const { translationY, velocityY } = event.nativeEvent;
+      
+      // Si swipe hacia arriba (negativo) o velocidad hacia arriba
+      if (translationY < -50 || velocityY < -500) {
+        if (!isExpanded) {
+          toggleExpansion();
+        }
+      }
+      // Si swipe hacia abajo (positivo) o velocidad hacia abajo
+      else if (translationY > 50 || velocityY > 500) {
+        if (isExpanded) {
+          toggleExpansion();
+        }
+      }
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -131,6 +181,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         date: combinedDateTime.toISOString(),
         device_id: selectedDevice,
         responsible_id: FIXED_RESPONSIBLE_ID,
+        priority: selectedPriority,
       });
 
       Toast.show({
@@ -151,6 +202,34 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Función para obtener el color de la prioridad
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'high':
+        return '#dc3545';
+      case 'medium':
+        return '#ffc107';
+      case 'low':
+        return '#28a745';
+      default:
+        return '#6c757d';
+    }
+  };
+
+  // Función para obtener el texto de la prioridad
+  const getPriorityText = (priority: string) => {
+    switch (priority) {
+      case 'high':
+        return 'Alta';
+      case 'medium':
+        return 'Media';
+      case 'low':
+        return 'Baja';
+      default:
+        return 'Media';
     }
   };
 
@@ -250,6 +329,36 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                     </View>
                   )}
 
+                  {/* Prioridad */}
+                  <Text style={styles.label}>Prioridad:</Text>
+                  <View style={styles.priorityContainer}>
+                    {['low', 'medium', 'high'].map((priority) => (
+                      <TouchableOpacity
+                        key={priority}
+                        style={[
+                          styles.priorityButton,
+                          selectedPriority === priority && {
+                            backgroundColor: getPriorityColor(priority),
+                            borderColor: getPriorityColor(priority),
+                          }
+                        ]}
+                        onPress={() => setSelectedPriority(priority as 'low' | 'medium' | 'high')}
+                        activeOpacity={0.7}
+                      >
+                        <View style={[
+                          styles.priorityDot,
+                          { backgroundColor: getPriorityColor(priority) }
+                        ]} />
+                        <Text style={[
+                          styles.priorityText,
+                          selectedPriority === priority && { color: '#fff' }
+                        ]}>
+                          {getPriorityText(priority)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
                   {/* Botones */}
                   <View style={styles.buttonRow}>
                     <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
@@ -279,7 +388,38 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
       <TouchableWithoutFeedback onPress={handleBackdropPress}>
         <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
           <TouchableWithoutFeedback>
-            <Animated.View style={[styles.modalContainer, { transform: [{ translateY: slideAnim }] }]}>
+            <Animated.View style={[
+              styles.modalContainer, 
+              { 
+                transform: [{ translateY: slideAnim }],
+                height: modalHeightAnim
+              }
+            ]}>
+              <PanGestureHandler
+                onGestureEvent={onGestureEvent}
+                onHandlerStateChange={onHandlerStateChange}
+              >
+                <Animated.View style={styles.gestureArea}>
+                  {/* Indicador de arrastre */}
+                  <View style={styles.dragIndicator} />
+                  
+                  <TouchableOpacity 
+                    style={styles.expandButton}
+                    onPress={toggleExpansion}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons 
+                      name={isExpanded ? "chevron-down" : "chevron-up"} 
+                      size={20} 
+                      color="#666" 
+                    />
+                    <Text style={styles.expandText}>
+                      {isExpanded ? "Contraer" : "Expandir"}
+                    </Text>
+                  </TouchableOpacity>
+                </Animated.View>
+              </PanGestureHandler>
+
               <View style={styles.header}>
                 <TouchableOpacity onPress={onClose} style={styles.backButton}>
                   <Ionicons name="arrow-back" size={24} color="#333" />
@@ -290,7 +430,12 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.content}>
+              <ScrollView 
+                style={styles.content}
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+              >
                 {/* Fecha */}
                 <Text style={styles.label}>Fecha:</Text>
                 <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.inputBox}>
@@ -354,6 +499,36 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                   </View>
                 )}
 
+                {/* Prioridad */}
+                <Text style={styles.label}>Prioridad:</Text>
+                <View style={styles.priorityContainer}>
+                  {['low', 'medium', 'high'].map((priority) => (
+                    <TouchableOpacity
+                      key={priority}
+                      style={[
+                        styles.priorityButton,
+                        selectedPriority === priority && {
+                          backgroundColor: getPriorityColor(priority),
+                          borderColor: getPriorityColor(priority),
+                        }
+                      ]}
+                      onPress={() => setSelectedPriority(priority as 'low' | 'medium' | 'high')}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[
+                        styles.priorityDot,
+                        { backgroundColor: getPriorityColor(priority) }
+                      ]} />
+                      <Text style={[
+                        styles.priorityText,
+                        selectedPriority === priority && { color: '#fff' }
+                      ]}>
+                        {getPriorityText(priority)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
                 {/* Botones */}
                 <View style={styles.buttonRow}>
                   <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
@@ -368,7 +543,10 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                     <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
+
+                {/* Espaciado adicional para scroll */}
+                <View style={{ height: 50 }} />
+              </ScrollView>
             </Animated.View>
           </TouchableWithoutFeedback>
         </Animated.View>
@@ -388,13 +566,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    maxHeight: SCREEN_HEIGHT * 0.8,
+    maxHeight: SCREEN_HEIGHT * 0.95,
     minHeight: SCREEN_HEIGHT * 0.6,
   },
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingBottom: 20,
+  },
+  
+  // Área de gestos para expandir
+  gestureArea: {
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    backgroundColor: '#fff',
+  },
+  dragIndicator: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#ddd',
+    borderRadius: 2,
+    marginBottom: 8,
+  },
+  expandButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+  },
+  expandText: {
+    marginLeft: 4,
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
   },
   
   // Estilos específicos para web (iguales al NotificationsModal)
@@ -555,5 +763,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 16,
     backgroundColor: '#f8f9fa',
+  },
+  
+  // Estilos para el selector de prioridad
+  priorityContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    gap: 12,
+  },
+  priorityButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#e9ecef',
+    backgroundColor: '#f8f9fa',
+    minHeight: 50,
+  },
+  priorityDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 8,
+  },
+  priorityText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
   },
 });
