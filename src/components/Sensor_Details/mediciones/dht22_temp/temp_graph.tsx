@@ -1,15 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
   AreaChart,
   Area,
+  XAxis,
+  YAxis,
   CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
 } from 'recharts';
 
 interface Props {
@@ -26,11 +24,28 @@ export default function TempGraph({ data }: Props) {
     );
   }
 
-  // Formatear los datos
   const formattedData = data.map((item) => ({
     ...item,
-    timestamp: new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+timestamp: new Date(item.timestamp).toLocaleTimeString([], {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
   }));
+
+  const allZero = data.every((item) => item.temperature === 0);
+
+  if (allZero) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.title}>📈 Historial de temperatura</Text>
+        <Text style={{ color: '#888', textAlign: 'center' }}>
+          No hay variaciones en las lecturas de temperatura.
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.card}>
@@ -44,7 +59,7 @@ export default function TempGraph({ data }: Props) {
             </linearGradient>
           </defs>
           <XAxis dataKey="timestamp" tick={{ fontSize: 10 }} />
-          <YAxis tick={{ fontSize: 10 }} domain={['auto', 'auto']} />
+          <YAxis tick={{ fontSize: 10 }} domain={[0, 50]} />
           <CartesianGrid strokeDasharray="3 3" />
           <Tooltip />
           <Area

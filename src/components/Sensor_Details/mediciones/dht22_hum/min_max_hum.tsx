@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 
 interface MinMaxHumidityProps {
   min: number;
@@ -10,18 +10,17 @@ interface MinMaxHumidityProps {
 export default function MinMaxHumidity({ min, max }: MinMaxHumidityProps) {
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Histórico de humedad</Text>
-
+      <Text style={styles.title}>
+        <Ionicons name="water" size={18} color="#1a365d" /> Registro Histórico de Humedad
+      </Text>
       <View style={styles.row}>
         <View style={styles.column}>
-          <MaterialCommunityIcons name="arrow-down-drop-circle" size={24} color="#3182ce" />
-          <Text style={styles.label}>Mínimo</Text>
+          <Text style={styles.label}>Mínima</Text>
           <Text style={styles.value}>{min.toFixed(1)}%</Text>
         </View>
-
+        <View style={styles.separator} />
         <View style={styles.column}>
-          <MaterialCommunityIcons name="arrow-up-drop-circle" size={24} color="#e53e3e" />
-          <Text style={styles.label}>Máximo</Text>
+          <Text style={styles.label}>Máxima</Text>
           <Text style={styles.value}>{max.toFixed(1)}%</Text>
         </View>
       </View>
@@ -31,38 +30,46 @@ export default function MinMaxHumidity({ min, max }: MinMaxHumidityProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#fff',
     borderRadius: 16,
-    padding: 20,
-    width: '100%',
-    alignItems: 'center',
+    padding: 16,
+    marginTop: 20,
+    marginBottom: 20,
     shadowColor: '#000',
     shadowOpacity: 0.06,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
-    marginBottom: 20,
   },
   title: {
     fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
+    fontWeight: '700',
     color: '#1a365d',
+    marginBottom: 12,
   },
   row: {
     flexDirection: 'row',
-    gap: 32,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   column: {
     alignItems: 'center',
+    flex: 1,
   },
   label: {
     fontSize: 14,
     color: '#4a5568',
+    marginBottom: 4,
   },
   value: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#2d3748',
+    color: '#1a365d',
+  },
+  separator: {
+    width: 1,
+    height: 40,
+    backgroundColor: '#e2e8f0',
+    marginHorizontal: 20,
   },
 });

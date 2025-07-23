@@ -6,7 +6,7 @@ import { getLatestTelemetry, getTelemetryHistory, getTelemetryStats } from '../.
 
 import LatestTempReading from './mediciones/dht22_temp/latest_temp_reading';
 import MinMaxTemp from './mediciones/dht22_temp/min_max_temp';
-import TempGraph from './mediciones/dht22_temp/temp_graph';
+
 
 import LatestHumReading from './mediciones/dht22_hum/latest_hum_reading';
 import MinMaxHum from './mediciones/dht22_hum/min_max_hum';
@@ -30,18 +30,17 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-useEffect(() => {
-  if (deviceId) {
-    fetchData(); // Llamada inicial
-
-    const intervalId = setInterval(() => {
+  useEffect(() => {
+    if (deviceId) {
       fetchData();
-    }, 10000); // cada 10 segundos (ajusta si quieres)
 
-    return () => clearInterval(intervalId); // limpiar cuando desmonta
-  }
-}, [deviceId]);
+      const intervalId = setInterval(() => {
+        fetchData();
+      }, 10000);
 
+      return () => clearInterval(intervalId);
+    }
+  }, [deviceId]);
 
   const fetchData = async () => {
     try {
@@ -49,6 +48,25 @@ useEffect(() => {
       const tempStats = await getTelemetryStats(deviceId, 'temperature', 'dht22', token);
       const humStats = await getTelemetryStats(deviceId, 'humidity', 'dht22', token);
       const recentHistory = await getTelemetryHistory(deviceId, { sensorType: 'dht22' }, token);
+
+      // ⏰ Ajustar timestamps 4 horas atrás
+// ⏰ Deja los timestamps tal cual
+let finalHistory = recentHistory || [];
+
+
+      if (finalHistory.length > 0) {
+        const now = new Date();
+        const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
+
+        const recentOnly = finalHistory.filter((item) => {
+          const timestamp = new Date(item.timestamp);
+          return timestamp >= tenMinutesAgo;
+        });
+
+        finalHistory = recentOnly.length > 0 ? recentOnly : finalHistory.slice(-10);
+      }
+
+      setHistory(finalHistory);
 
       let formattedLatest = null;
       if (Array.isArray(rawLatest)) {
@@ -66,7 +84,7 @@ useEffect(() => {
 
       setLatest(formattedLatest);
       setStats({ temperature: tempStats, humidity: humStats });
-      setHistory(recentHistory || []);
+
     } catch (err) {
       console.error('Error fetching telemetry:', err);
     } finally {
@@ -103,14 +121,7 @@ useEffect(() => {
         />
       )}
 
-      {history.length > 0 && (
-        <TempGraph
-          data={history.map((item) => ({
-            timestamp: item.timestamp,
-            temperature: item.temperature,
-          }))}
-        />
-      )}
+
 
       {/* HUMEDAD */}
       {latest?.humidity !== undefined && (
@@ -124,14 +135,7 @@ useEffect(() => {
         />
       )}
 
-      {history.length > 0 && (
-        <HumGraph
-          data={history.map((item) => ({
-            timestamp: item.timestamp,
-            humidity: item.humidity,
-          }))}
-        />
-      )}
+
     </ScrollView>
   );
 }
