@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Toast from 'react-native-toast-message';
-import { MAINTENANCE_URL, DEVICE_URL } from '@env';
+import { MAINTENANCE_URL, DEVICES_URL } from '@env';
 import { useAuth } from '../../../context/Auth_Context';
 import { Ionicons } from '@expo/vector-icons';
 import Confirm_Delete_Modal from '../../../components/shared/Confirm_Delete_Modal';
@@ -127,80 +127,79 @@ export default function Edit_Maintenance_Modal({
     }
   };
 
- const handleComplete = async () => {
-  if (!description || !image || !maintenanceId) return;
+  const handleComplete = async () => {
+    if (!description || !image || !maintenanceId) return;
 
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    if (status !== 'completed') {
-      // 1. Cambiar a in_progress
-      await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
-        method: 'PATCH',
+      if (status !== 'completed') {
+        // 1. Cambiar a in_progress
+        await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status: 'in_progress' }),
+        });
+      }
+
+      // 2. Subir descripción + imagen
+      const formData = new FormData();
+      formData.append('description', description);
+
+      if (Platform.OS === 'web') {
+        const response = await fetch(image!);
+        const blob = await response.blob();
+        const filename = image!.split('/').pop() || 'image.jpg';
+        formData.append('damage_image', blob, filename);
+      } else {
+        formData.append('damage_image', {
+          uri: image!,
+          type: 'image/jpeg',
+          name: 'photo.jpg',
+        } as any);
+      }
+
+      const putRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}`, {
+        method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: 'in_progress' }),
-      });
-    }
-
-    // 2. Subir descripción + imagen
-    const formData = new FormData();
-    formData.append('description', description);
-
-    if (Platform.OS === 'web') {
-      const response = await fetch(image!);
-      const blob = await response.blob();
-      const filename = image!.split('/').pop() || 'image.jpg';
-      formData.append('damage_image', blob, filename);
-    } else {
-      formData.append('damage_image', {
-        uri: image!,
-        type: 'image/jpeg',
-        name: 'photo.jpg',
-      } as any);
-    }
-
-    const putRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}`, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: formData,
-    });
-
-    if (!putRes.ok) throw new Error('Error al subir descripción o imagen');
-
-    if (status !== 'completed') {
-      // 3. Cambiar a completed
-      const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: 'completed' }),
+        body: formData,
       });
 
-      if (!finalRes.ok) throw new Error('Error al marcar como completado');
+      if (!putRes.ok) throw new Error('Error al subir descripción o imagen');
 
-      Toast.show({ type: 'success', text1: 'Mantenimiento completado' });
-    } else {
-      // Ya estaba completado, solo fue edición
-      Toast.show({ type: 'success', text1: 'Cambios guardados correctamente' });
+      if (status !== 'completed') {
+        // 3. Cambiar a completed
+        const finalRes = await fetch(`${MAINTENANCE_URL}/maintenance/${maintenanceId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status: 'completed' }),
+        });
+
+        if (!finalRes.ok) throw new Error('Error al marcar como completado');
+
+        Toast.show({ type: 'success', text1: 'Mantenimiento completado' });
+      } else {
+        // Ya estaba completado, solo fue edición
+        Toast.show({ type: 'success', text1: 'Cambios guardados correctamente' });
+      }
+
+      onSuccess?.();
+      onClose();
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Error', 'No se pudo completar el mantenimiento');
+    } finally {
+      setLoading(false);
     }
-
-    onSuccess?.();
-    onClose();
-  } catch (error) {
-    console.error(error);
-    Alert.alert('Error', 'No se pudo completar el mantenimiento');
-  } finally {
-    setLoading(false);
-  }
-};
-
+  };
 
   const handleCancel = async () => {
     if (!maintenanceId) return;
@@ -254,6 +253,189 @@ export default function Edit_Maintenance_Modal({
     }
   };
 
+  // Función para renderizar el contenido específico según el estado
+  const renderContent = () => {
+    if (status === 'cancelled') {
+      return (
+        <>
+          {/* Mensaje de mantenimiento cancelado */}
+          <View style={{
+            backgroundColor: '#fef2f2',
+            borderColor: '#fecaca',
+            borderWidth: 1,
+            borderRadius: 8,
+            padding: 16,
+            marginTop: 16,
+            marginBottom: 20,
+          }}>
+            <View style={{ 
+              flexDirection: 'row', 
+              alignItems: 'center',
+              marginBottom: 8,
+            }}>
+              <Ionicons name="close-circle" size={20} color="#dc2626" />
+              <Text style={{ 
+                color: '#dc2626', 
+                fontWeight: 'bold',
+                fontSize: 16,
+                marginLeft: 8,
+              }}>
+                Mantenimiento Cancelado
+              </Text>
+            </View>
+            
+            {description && (
+              <Text style={{ 
+                color: '#7f1d1d',
+                fontSize: 14,
+                lineHeight: 20,
+              }}>
+                <Text style={{ fontWeight: '600' }}>Motivo: </Text>
+                {description}
+              </Text>
+            )}
+          </View>
+
+          {/* Mostrar imagen si existe */}
+          {image && (
+            <View style={{ marginBottom: 20 }}>
+              <Text style={{ 
+                fontSize: 14, 
+                fontWeight: '600', 
+                color: '#374151',
+                marginBottom: 8,
+              }}>
+                Imagen del mantenimiento:
+              </Text>
+              <Image
+                source={{ uri: image }}
+                style={{ 
+                  width: '100%', 
+                  height: 150, 
+                  borderRadius: 8,
+                  borderColor: '#e5e7eb',
+                  borderWidth: 1,
+                }}
+              />
+            </View>
+          )}
+
+          {/* Solo botón de eliminar */}
+          <TouchableOpacity
+            disabled={loading}
+            onPress={() => setShowConfirm(true)}
+            style={{
+              backgroundColor: loading ? '#fca5a5' : '#dc2626',
+              paddingVertical: 14,
+              borderRadius: 8,
+              alignItems: 'center',
+              flexDirection: 'row',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons 
+              name="trash-outline" 
+              size={18} 
+              color="white" 
+              style={{ marginRight: 8 }}
+            />
+            <Text style={{ 
+              color: 'white', 
+              fontWeight: '600',
+              fontSize: 16,
+            }}>
+              {loading ? 'Eliminando...' : 'Eliminar Mantenimiento'}
+            </Text>
+          </TouchableOpacity>
+        </>
+      );
+    }
+
+    // Contenido normal para mantenimientos no cancelados
+    return (
+      <>
+        <TextInput
+          placeholder="Descripción o motivo"
+          multiline
+          value={description}
+          onChangeText={setDescription}
+          style={{
+            borderColor: '#ccc',
+            borderWidth: 1,
+            borderRadius: 8,
+            padding: 10,
+            height: 100,
+            marginTop: 16,
+            marginBottom: 12,
+            textAlignVertical: 'top',
+          }}
+        />
+
+        <TouchableOpacity
+          onPress={pickImage}
+          style={{
+            backgroundColor: '#e2e6ea',
+            paddingVertical: 12,
+            borderRadius: 8,
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
+          <Text>{image ? 'Cambiar imagen' : 'Seleccionar imagen'}</Text>
+        </TouchableOpacity>
+
+        {image && (
+          <Image
+            source={{ uri: image }}
+            style={{ width: '100%', height: 150, borderRadius: 8, marginBottom: 12 }}
+          />
+        )}
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {status !== 'completed' && (
+            <TouchableOpacity
+              disabled={loading}
+              onPress={handleCancel}
+              style={{
+                backgroundColor: loading ? '#ccc' : '#dc3545',
+                padding: 10,
+                borderRadius: 8,
+                flex: 1,
+                marginRight: 8,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ color: 'white' }}>
+                {loading ? 'Cargando...' : 'Cancelar mantenimiento'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <TouchableOpacity
+            disabled={loading || !description || !image}
+            onPress={handleComplete}
+            style={{
+              backgroundColor: loading || !description || !image ? '#ccc' : '#1a365d',
+              padding: 10,
+              borderRadius: 8,
+              flex: 1,
+              marginLeft: 8,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: 'white' }}>
+              {loading
+                ? 'Cargando...'
+                : status === 'completed'
+                ? 'Confirmar modificación'
+                : 'Completar'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </>
+    );
+  };
+
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={{ flex: 1, backgroundColor: '#00000088', justifyContent: 'center' }}>
@@ -270,107 +452,47 @@ export default function Edit_Maintenance_Modal({
             pointerEvents: loading ? 'none' : 'auto',
           }}
         >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            {status !== 'completed' ? (
+          {/* Header */}
+          <View style={{ 
+            flexDirection: 'row', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            marginBottom: status === 'cancelled' ? 0 : 16,
+          }}>
+            {/* Icono de eliminar solo para mantenimientos no cancelados y no completados */}
+            {status !== 'completed' && status !== 'cancelled' ? (
               <TouchableOpacity onPress={() => setShowConfirm(true)}>
                 <Ionicons name="trash" size={22} color="red" />
               </TouchableOpacity>
             ) : (
               <View style={{ width: 22 }} />
             )}
+            
             <View style={{ alignItems: 'center', flex: 1 }}>
               <Text style={{ fontSize: 18, fontWeight: 'bold' }}>{deviceName}</Text>
-              <Text style={{ color: '#6c757d', fontSize: 14 }}>{date ? new Date(date).toLocaleDateString() : ''}</Text>
+              <Text style={{ color: '#6c757d', fontSize: 14 }}>
+                {date ? new Date(date).toLocaleDateString() : ''}
+              </Text>
             </View>
+            
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={24} color="#000" />
             </TouchableOpacity>
           </View>
 
-          <TextInput
-            placeholder="Descripción o motivo"
-            multiline
-            value={description}
-            onChangeText={setDescription}
-            style={{
-              borderColor: '#ccc',
-              borderWidth: 1,
-              borderRadius: 8,
-              padding: 10,
-              height: 100,
-              marginTop: 16,
-              marginBottom: 12,
-              textAlignVertical: 'top',
-            }}
-          />
-
-          <TouchableOpacity
-            onPress={pickImage}
-            style={{
-              backgroundColor: '#e2e6ea',
-              paddingVertical: 12,
-              borderRadius: 8,
-              alignItems: 'center',
-              marginBottom: 12,
-            }}
-          >
-            <Text>{image ? 'Cambiar imagen' : 'Seleccionar imagen'}</Text>
-          </TouchableOpacity>
-
-          {image && (
-            <Image
-              source={{ uri: image }}
-              style={{ width: '100%', height: 150, borderRadius: 8, marginBottom: 12 }}
-            />
-          )}
-
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {status !== 'completed' && (
-            <TouchableOpacity
-              disabled={loading}
-              onPress={handleCancel}
-              style={{
-                backgroundColor: loading ? '#ccc' : '#dc3545',
-                padding: 10,
-                borderRadius: 8,
-                flex: 1,
-                marginRight: 8,
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ color: 'white' }}>{loading ? 'Cargando...' : 'Cancelar mantenimiento'}</Text>
-            </TouchableOpacity>
-          )}
-
-
-            <TouchableOpacity
-              disabled={loading || !description || !image}
-              onPress={handleComplete}
-              style={{
-                backgroundColor: loading || !description || !image ? '#ccc' : '#1a365d',
-                padding: 10,
-                borderRadius: 8,
-                flex: 1,
-                marginLeft: 8,
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ color: 'white' }}>
-                {loading
-                  ? 'Cargando...'
-                  : status === 'completed'
-                  ? 'Confirmar modificación'
-                  : 'Completar'}
-              </Text>
-
-            </TouchableOpacity>
-          </View>
+          {/* Contenido dinámico */}
+          {renderContent()}
         </View>
       </View>
+
+      {/* Modal de confirmación */}
       <Confirm_Delete_Modal
         visible={showConfirm}
         title="¿Eliminar mantenimiento?"
-        message="Esta acción no se puede deshacer"
+        message={status === 'cancelled' 
+          ? "Este mantenimiento cancelado será eliminado permanentemente" 
+          : "Esta acción no se puede deshacer"
+        }
         onCancel={() => setShowConfirm(false)}
         onConfirm={async () => {
           setShowConfirm(false);
