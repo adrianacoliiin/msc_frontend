@@ -18,7 +18,7 @@ import { useAuth } from '../../../context/Auth_Context';
 import { MAINTENANCE_URL, DEVICES_URL, USERS_URL } from '@env';
 import Toast from 'react-native-toast-message';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
 interface Props {
@@ -41,7 +41,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   // ID fijo del usuario responsable
   const FIXED_RESPONSIBLE_ID = '68802ce59d9c2b6f19192fa9';
 
-  // Animaciones
+  // Animaciones - Mismo patrón que NotificationsModal
   const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
@@ -70,7 +70,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   }, [visible]);
 
-  // Animaciones
+  // Animaciones - Exactamente igual que NotificationsModal
   useEffect(() => {
     if (isWeb) {
       // Animación para web (centrado con escala)
@@ -156,7 +156,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
 
   const handleBackdropPress = () => onClose();
 
-  // Renderizado para Web
+  // Renderizado para Web - Mismo estilo que NotificationsModal
   if (isWeb) {
     return (
       <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
@@ -164,15 +164,17 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
           <Animated.View style={[styles.overlayWeb, { opacity: overlayOpacity }]}>
             <TouchableWithoutFeedback>
               <Animated.View style={[
-                styles.modalWeb, 
+                styles.modalContainerWeb, 
                 { transform: [{ scale: scaleAnim }] }
               ]}>
                 <View style={styles.header}>
-                  <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+                  <TouchableOpacity onPress={onClose} style={styles.backButton}>
                     <Ionicons name="close" size={24} color="#333" />
                   </TouchableOpacity>
                   <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
-                  <View style={styles.placeholder} />
+                  <TouchableOpacity onPress={onClose} style={styles.refreshButton}>
+                    <View style={{ width: 24 }} />
+                  </TouchableOpacity>
                 </View>
 
                 <View style={styles.contentWeb}>
@@ -226,7 +228,10 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                   {/* Dispositivo */}
                   <Text style={styles.label}>Dispositivo:</Text>
                   {loading ? (
-                    <ActivityIndicator style={styles.loader} />
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator size="large" color="#203D7F" />
+                      <Text style={styles.loadingText}>Cargando dispositivos...</Text>
+                    </View>
                   ) : (
                     <View style={styles.pickerWrapper}>
                       <Picker
@@ -255,6 +260,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                       disabled={saving}
                       style={[styles.button, styles.saveButton]}
                     >
+                      {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
                       <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
                     </TouchableOpacity>
                   </View>
@@ -267,7 +273,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     );
   }
 
-  // Renderizado para Mobile
+  // Renderizado para Mobile - Mismo estilo que NotificationsModal
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={handleBackdropPress}>
@@ -279,7 +285,9 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                   <Ionicons name="arrow-back" size={24} color="#333" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
-                <View style={styles.placeholder} />
+                <TouchableOpacity onPress={onClose} style={styles.refreshButton}>
+                  <View style={{ width: 24 }} />
+                </TouchableOpacity>
               </View>
 
               <View style={styles.content}>
@@ -325,7 +333,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                 <Text style={styles.label}>Dispositivo:</Text>
                 {loading ? (
                   <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="small" color="#203D7F" />
+                    <ActivityIndicator size="large" color="#203D7F" />
                     <Text style={styles.loadingText}>Cargando dispositivos...</Text>
                   </View>
                 ) : (
@@ -370,7 +378,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
 }
 
 const styles = StyleSheet.create({
-  // Estilos para móvil
+  // Estilos para móvil (originales del NotificationsModal)
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -381,16 +389,15 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: SCREEN_HEIGHT * 0.8,
-    minHeight: SCREEN_HEIGHT * 0.5,
+    minHeight: SCREEN_HEIGHT * 0.6,
   },
   content: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 20,
-    paddingBottom: 30,
   },
   
-  // Estilos específicos para web
+  // Estilos específicos para web (iguales al NotificationsModal)
   overlayWeb: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -398,11 +405,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
   },
-  modalWeb: {
+  modalContainerWeb: {
     backgroundColor: '#fff',
     borderRadius: 16,
     width: '100%',
-    maxWidth: 500,
+    maxWidth: 600,
     maxHeight: SCREEN_HEIGHT * 0.8,
     minHeight: 400,
     shadowColor: '#000',
@@ -421,7 +428,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   
-  // Estilos comunes
+  // Estilos comunes (iguales al NotificationsModal)
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -434,17 +441,16 @@ const styles = StyleSheet.create({
   backButton: {
     padding: 5,
   },
-  closeButton: {
+  refreshButton: {
     padding: 5,
-  },
-  placeholder: {
-    width: 34,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
   },
+  
+  // Estilos específicos del formulario
   label: {
     fontSize: 16,
     fontWeight: '600',
@@ -469,17 +475,13 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   loadingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flex: 1,
     justifyContent: 'center',
-    paddingVertical: 20,
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e9ecef',
+    alignItems: 'center',
+    paddingVertical: 40,
   },
   loadingText: {
-    marginLeft: 8,
+    marginTop: 12,
     color: '#666',
     fontSize: 14,
   },
@@ -553,8 +555,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 16,
     backgroundColor: '#f8f9fa',
-  },
-  loader: {
-    paddingVertical: 20,
   },
 });
