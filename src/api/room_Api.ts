@@ -1,18 +1,19 @@
 import { DEVICES_URL } from '@env';
 
-const BASE_URL = `${DEVICES_URL}/api/rooms`;
+const ROOMS_BASE = `${DEVICES_URL}/api/rooms`;
+const DEVICES_BASE = `${DEVICES_URL}/api/devices`;
+
+export type RoomData = { name: string; [key: string]: any };
 
 export const getRooms = async (token: string) => {
-  const res = await fetch(BASE_URL, {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
+  const res = await fetch(ROOMS_BASE, {
+    headers: { Authorization: `Bearer ${token}` },
   });
-  return await res.json();
+  return res.json();
 };
 
-export const createRoom = async (token: string, roomData: any) => {
-  const res = await fetch(`${BASE_URL}`, {
+export const createRoom = async (token: string, roomData: RoomData) => {
+  const res = await fetch(ROOMS_BASE, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -20,16 +21,32 @@ export const createRoom = async (token: string, roomData: any) => {
     },
     body: JSON.stringify(roomData),
   });
-
-  return await res.json();
+  return res.json();
 };
 
-// Nueva función para obtener dispositivos por habitación
-export const getDevicesByRoom = async (token: string, roomId: string) => {
-  const res = await fetch(`${DEVICES_URL}/api/devices/room/${roomId}`, {
+export const updateRoom = async (token: string, roomId: string, name: string) => {
+  const res = await fetch(`${ROOMS_BASE}/${roomId}`, {
+    method: 'PUT',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name }),
   });
-  return await res.json();
+  return res.json();
+};
+
+export const deleteRoom = async (token: string, roomId: string) => {
+  const res = await fetch(`${ROOMS_BASE}/${roomId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.json();
+};
+
+export const getDevicesByRoom = async (token: string, roomId: string) => {
+  const res = await fetch(`${DEVICES_BASE}/room/${roomId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.json();
 };

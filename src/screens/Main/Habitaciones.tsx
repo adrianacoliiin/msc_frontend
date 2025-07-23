@@ -17,7 +17,11 @@ import Add_Device_Modal from '../modales/rooms/Add_Device';
 import { useAuth } from '../../context/Auth_Context';
 import { getRooms } from '../../api/room_Api';
 
-const Habitaciones = () => {
+interface HabitacionesProps {
+  onSelectDevice?: (device: { deviceId: string; deviceName: string }) => void;
+}
+
+const Habitaciones: React.FC<HabitacionesProps> = ({ onSelectDevice }) => {
   const { width } = useWindowDimensions();
   const isWeb = width > 800;
 
@@ -31,11 +35,11 @@ const Habitaciones = () => {
 
   const handleRoomCreated = () => {
     fetchRooms();
-    setRefreshTrigger(prev => prev + 1); // Refresca Room_List
+    setRefreshTrigger(prev => prev + 1);
   };
 
   const handleDeviceCreated = () => {
-    setRefreshTrigger(prev => prev + 1); // Refresca Room_List
+    setRefreshTrigger(prev => prev + 1);
   };
 
   const fetchRooms = async () => {
@@ -73,12 +77,12 @@ const Habitaciones = () => {
           }}
         >
           <View style={{ flex: 2, maxWidth: '90%' }}>
-            <Room_List refresh={refreshTrigger} />
+            <Room_List refresh={refreshTrigger} onSelectDevice={onSelectDevice} />
           </View>
         </ScrollView>
       ) : (
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-          <Room_List refresh={refreshTrigger} />
+          <Room_List refresh={refreshTrigger} onSelectDevice={onSelectDevice} />
         </ScrollView>
       )}
 
