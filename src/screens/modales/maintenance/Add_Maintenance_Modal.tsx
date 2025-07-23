@@ -7,12 +7,19 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
+  Animated,
+  Dimensions,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../context/Auth_Context';
 import { MAINTENANCE_URL, DEVICES_URL, USERS_URL } from '@env';
 import Toast from 'react-native-toast-message';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const isWeb = Platform.OS === 'web';
 
 interface Props {
   visible: boolean;
@@ -29,6 +36,11 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   const [responsibleId, setResponsibleId] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const { token } = useAuth();
+
+  // Animaciones
+  const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
+  const [overlayOpacity] = useState(new Animated.Value(0));
+  const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
 
   useEffect(() => {
     const fetchDevices = async () => {
@@ -67,6 +79,39 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     if (visible) {
       setLoading(true);
       Promise.all([fetchDevices(), fetchProfile()]).finally(() => setLoading(false));
+    }
+  }, [visible]);
+
+  // Animaciones
+  useEffect(() => {
+    if (isWeb) {
+      // Animación para web (centrado con escala)
+      Animated.parallel([
+        Animated.timing(overlayOpacity, { 
+          toValue: visible ? 1 : 0, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+        Animated.timing(scaleAnim, { 
+          toValue: visible ? 1 : 0.8, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+      ]).start();
+    } else {
+      // Animación para móvil (deslizar desde abajo)
+      Animated.parallel([
+        Animated.timing(overlayOpacity, { 
+          toValue: visible ? 1 : 0, 
+          duration: visible ? 300 : 200, 
+          useNativeDriver: true 
+        }),
+        Animated.timing(slideAnim, { 
+          toValue: visible ? 0 : SCREEN_HEIGHT, 
+          duration: visible ? 500 : 300, 
+          useNativeDriver: true 
+        }),
+      ]).start();
     }
   }, [visible]);
 
@@ -117,193 +162,366 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   };
 
+  const handleBackdropPress = () => onClose();
+
+  // Renderizado para Web
+  if (isWeb) {
+    return (
+      <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+        <TouchableWithoutFeedback onPress={handleBackdropPress}>
+          <Animated.View style={[styles.overlayWeb, { opacity: overlayOpacity }]}>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[
+                styles.modalWeb, 
+                { transform: [{ scale: scaleAnim }] }
+              ]}>
+                <View style={styles.header}>
+                  <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+                    <Ionicons name="close" size={24} color="#333" />
+                  </TouchableOpacity>
+                  <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
+                  <View style={styles.placeholder} />
+                </View>
+
+                <View style={styles.contentWeb}>
+                  {/* Fecha */}
+                  <Text style={styles.label}>Fecha:</Text>
+                  <View style={styles.inputWrapper}>
+                    <input
+                      type="date"
+                      value={date.toISOString().split('T')[0]}
+                      onChange={(e) => setDate(new Date(e.target.value))}
+                      style={styles.webInput}
+                    />
+                  </View>
+
+                  {/* Dispositivo */}
+                  <Text style={styles.label}>Dispositivo:</Text>
+                  {loading ? (
+                    <ActivityIndicator style={styles.loader} />
+                  ) : (
+                    <View style={styles.pickerWrapper}>
+                      <Picker
+                        selectedValue={selectedDevice}
+                        onValueChange={(itemValue) => setSelectedDevice(itemValue)}
+                        style={styles.pickerWeb}
+                      >
+                        {devices.map((device) => (
+                          <Picker.Item
+                            key={device._id}
+                            label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
+                            value={device._id}
+                          />
+                        ))}
+                      </Picker>
+                    </View>
+                  )}
+
+                  {/* Botones */}
+                  <View style={styles.buttonRow}>
+                    <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
+                      <Text style={styles.buttonText_b}>Cancelar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleSave}
+                      disabled={saving}
+                      style={[styles.button, styles.saveButton]}
+                    >
+                      <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </Modal>
+    );
+  }
+
+  // Renderizado para Mobile (nuevo estilo similar a NotificationsModal)
   return (
-    <Modal visible={visible} transparent animationType="slide">
-      <View style={styles.overlay}>
-        <View style={styles.modal}>
-          <Text style={styles.title}>Nuevo mantenimiento</Text>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={handleBackdropPress}>
+        <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
+          <TouchableWithoutFeedback>
+            <Animated.View style={[styles.modalContainer, { transform: [{ translateY: slideAnim }] }]}>
+              <View style={styles.header}>
+                <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                  <Ionicons name="arrow-back" size={24} color="#333" />
+                </TouchableOpacity>
+                <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
+                <View style={styles.placeholder} />
+              </View>
 
-          {/* Fecha */}
-          <Text style={styles.label}>Fecha:</Text>
-          {Platform.OS === 'web' ? (
-            <View style={styles.inputWrapper}>
-              <input
-                type="date"
-                value={date.toISOString().split('T')[0]}
-                onChange={(e) => setDate(new Date(e.target.value))}
-                style={styles.webInput}
-              />
-            </View>
-          ) : (
-            <>
-              <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.inputBox}>
-                <Text>{date.toDateString()}</Text>
-              </TouchableOpacity>
-              {showPicker && (
-                <DateTimePicker
-                  value={date}
-                  mode="date"
-                  display="default"
-                  onChange={(_, selectedDate) => {
-                    setShowPicker(false);
-                    if (selectedDate) setDate(selectedDate);
-                  }}
-                />
-              )}
-            </>
-          )}
-
-          {/* Dispositivo */}
-          <Text style={styles.label}>Dispositivo:</Text>
-          {loading ? (
-            <ActivityIndicator />
-          ) : (
-            <View style={styles.pickerWrapper}>
-              <Picker
-                selectedValue={selectedDevice}
-                onValueChange={(itemValue) => setSelectedDevice(itemValue)}
-                style={Platform.OS === 'web' ? styles.pickerWeb : styles.pickerMobile}
-              >
-                {devices.map((device) => (
-                  <Picker.Item
-                    key={device._id}
-                    label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
-                    value={device._id}
+              <View style={styles.content}>
+                {/* Fecha */}
+                <Text style={styles.label}>Fecha:</Text>
+                <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.inputBox}>
+                  <Text style={styles.inputText}>{date.toDateString()}</Text>
+                  <Ionicons name="calendar-outline" size={20} color="#666" />
+                </TouchableOpacity>
+                {showPicker && (
+                  <DateTimePicker
+                    value={date}
+                    mode="date"
+                    display="default"
+                    onChange={(_, selectedDate) => {
+                      setShowPicker(false);
+                      if (selectedDate) setDate(selectedDate);
+                    }}
                   />
-                ))}
-              </Picker>
-            </View>
-          )}
+                )}
 
-          {/* Botones */}
-          <View style={styles.buttonRow}>
-            <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
-              <Text style={styles.buttonText_b}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleSave}
-              disabled={saving}
-              style={[styles.button, styles.saveButton]}
-            >
-              <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+                {/* Dispositivo */}
+                <Text style={styles.label}>Dispositivo:</Text>
+                {loading ? (
+                  <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="small" color="#203D7F" />
+                    <Text style={styles.loadingText}>Cargando dispositivos...</Text>
+                  </View>
+                ) : (
+                  <View style={styles.pickerContainer}>
+                    <Picker
+                      selectedValue={selectedDevice}
+                      onValueChange={(itemValue) => setSelectedDevice(itemValue)}
+                      style={styles.pickerMobile}
+                    >
+                      {devices.map((device) => (
+                        <Picker.Item
+                          key={device._id}
+                          label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
+                          value={device._id}
+                        />
+                      ))}
+                    </Picker>
+                  </View>
+                )}
+
+                {/* Botones */}
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
+                    <Text style={styles.buttonText_b}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleSave}
+                    disabled={saving}
+                    style={[styles.button, styles.saveButton, saving && styles.disabledButton]}
+                  >
+                    {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
+                    <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Animated.View>
+          </TouchableWithoutFeedback>
+        </Animated.View>
+      </TouchableWithoutFeedback>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  // Estilos para móvil (nuevo estilo similar a NotificationsModal)
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: SCREEN_HEIGHT * 0.8,
+    minHeight: SCREEN_HEIGHT * 0.5,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 30,
+  },
+  
+  // Estilos específicos para web
+  overlayWeb: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  modal: {
-    backgroundColor: 'white',
-    width: Platform.OS === 'web' ? 400 : '90%',
     padding: 20,
-    borderRadius: 16,
-    elevation: 5,
   },
-  title: {
+  modalWeb: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 500,
+    maxHeight: SCREEN_HEIGHT * 0.8,
+    minHeight: 400,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 25,
+    elevation: 25,
+  },
+  contentWeb: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  
+  // Estilos comunes
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  backButton: {
+    padding: 5,
+  },
+  closeButton: {
+    padding: 5,
+  },
+  placeholder: {
+    width: 34, // Same width as back/close button to center the title
+  },
+  headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    marginBottom: 12,
-    color: '#1a365d',
+    fontWeight: 'bold',
+    color: '#333',
   },
   label: {
-    marginTop: 10,
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+    marginTop: 16,
   },
   inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginTop: 5,
-    fontSize: 16,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    backgroundColor: '#f8f9fa',
+    marginBottom: 8,
   },
-  pickerBox: {
-    width: '100%',
-    marginTop: 5,
-    height: Platform.OS === 'web' ? 44 : undefined,
-    borderRadius: 10,
-    borderWidth: Platform.OS === 'web' ? 1 : 0,
-    borderColor: '#ccc',
-    overflow: 'hidden',
+  inputText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 20,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+  },
+  loadingText: {
+    marginLeft: 8,
+    color: '#666',
+    fontSize: 14,
+  },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    backgroundColor: '#f8f9fa',
+    overflow: 'hidden',
+  },
+  pickerMobile: {
+    height: 50,
   },
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 24,
+    marginTop: 32,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
   },
   button: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: 16,
+    borderRadius: 12,
     alignItems: 'center',
-    marginHorizontal: 4,
+    marginHorizontal: 8,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
   cancelButton: {
-    backgroundColor: '#e5e7eb',
+    backgroundColor: '#f8f9fa',
+    borderWidth: 1,
+    borderColor: '#e9ecef',
   },
   saveButton: {
-    backgroundColor: '#1a365d',
+    backgroundColor: '#203D7F',
+  },
+  disabledButton: {
+    backgroundColor: '#94a3b8',
   },
   buttonText_w: {
     color: '#fff',
-    fontWeight: '500',
-    fontSize: 15,
+    fontWeight: '600',
+    fontSize: 16,
   },
-    buttonText_b: {
-    color: '#000',
-    fontWeight: '500',
-    fontSize: 15,
+  buttonText_b: {
+    color: '#333',
+    fontWeight: '600',
+    fontSize: 16,
   },
+  buttonLoader: {
+    marginRight: 8,
+  },
+  
+  // Estilos para web específicos
   webInput: {
     width: '100%',
-    height: 44,
-    borderRadius: 10,
-    border: '1px solid #ccc',
-    padding: '10px 12px',
+    height: 50,
+    borderRadius: 12,
+    border: '1px solid #e9ecef',
+    padding: '12px 16px',
     fontSize: 16,
-    fontFamily: 'arial',
+    fontFamily: 'system-ui, -apple-system, sans-serif',
     boxSizing: 'border-box',
+    backgroundColor: '#f8f9fa',
   },
   inputWrapper: {
     width: '100%',
-    marginTop: 5,
+    marginBottom: 8,
   },
   pickerWrapper: {
     width: '100%',
-    marginTop: 5,
+    marginBottom: 8,
   },
   pickerWeb: {
     width: '100%',
-    height: 44,
-    borderRadius: 8,
-    border: '1px solid #ccc',
-    paddingHorizontal: 12,
+    height: 50,
+    borderRadius: 12,
+    border: '1px solid #e9ecef',
+    paddingHorizontal: 16,
     fontSize: 16,
-    backgroundColor: 'white',
+    backgroundColor: '#f8f9fa',
     appearance: 'none',
-    backgroundImage: `url("data:image/svg+xml,%3Csvg fill='gray' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")`,
+    backgroundImage: `url("data:image/svg+xml,%3Csvg fill='%23666' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")`,
     backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 10px center',
+    backgroundPosition: 'right 16px center',
     backgroundSize: 16,
   },
-  pickerMobile: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    height: 64,
-    paddingHorizontal: 10,
-    paddingTop: 10,
+  loader: {
+    paddingVertical: 20,
   },
 });
