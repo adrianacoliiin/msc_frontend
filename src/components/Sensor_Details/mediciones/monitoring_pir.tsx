@@ -1,4 +1,4 @@
-// src/components/Sensor_Details/mediciones/MotionGaugeCard.tsx
+// src/components/Sensor_Details/mediciones/monitoring_pir.tsx
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
@@ -14,7 +14,7 @@ export default function MonitoringPir({
   label,
   value,
   icon = 'motion',
-  updatedAt
+  updatedAt,
 }: MotionGaugeCardProps) {
   const renderIcon = () => {
     if (icon === 'motion') {
@@ -26,11 +26,19 @@ export default function MonitoringPir({
     return null;
   };
 
+  const renderValueColor = () => {
+    if (icon === 'motion') {
+      if (value === 'Sí') return styles.motionYes;
+      if (value === 'No') return styles.motionNo;
+    }
+    return styles.defaultValue;
+  };
+
   return (
     <View style={styles.card}>
       <View style={styles.icon}>{renderIcon()}</View>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={[styles.value, renderValueColor()]}>{value}</Text>
       {updatedAt && (
         <Text style={styles.timestamp}>
           Actualizado: {new Date(updatedAt).toLocaleString()}
@@ -64,8 +72,16 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#1a365d',
     marginTop: 4,
+  },
+  motionYes: {
+    color: '#e53e3e', // rojo
+  },
+  motionNo: {
+    color: '#38a169', // verde
+  },
+  defaultValue: {
+    color: '#1a365d', // azul predeterminado
   },
   timestamp: {
     fontSize: 12,
