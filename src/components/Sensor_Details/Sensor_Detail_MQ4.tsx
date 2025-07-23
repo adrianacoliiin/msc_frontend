@@ -19,46 +19,69 @@ export default function Sensor_Detail_MQ4(props: PropsWeb) {
   const { token } = useAuth();
 
   const isWeb = Platform.OS === 'web';
-  const deviceId = isWeb ? props.deviceId : route.params?.deviceId;
-  const deviceName = isWeb ? props.deviceName : route.params?.deviceName;
+const { deviceId, deviceName } = props;
 
   const [latest, setLatest] = useState<number | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [stats, setStats] = useState<{ min: number; max: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
+  console.log('🧪 Sensor_Detail_MQ4 montado');
+  console.log('🔧 deviceId:', deviceId);
+  console.log('🔧 deviceName:', deviceName);
+  console.log('🔧 token presente:', !!token);
+
   useEffect(() => {
-    const fetchData = async () => {
-      if (!deviceId || !token) return;
+  let interval: NodeJS.Timeout;
 
-      try {
-        const latestData = await getLatestTelemetry(deviceId, 'mq4', token);
-        const gasReading = latestData?.find((r) => r.metric === 'gas');
+  const fetchData = async () => {
+    if (!deviceId || !token) {
+      console.warn('⚠️ Falta deviceId o token para fetchData');
+      return;
+    }
 
-        if (gasReading) {
-          setLatest(gasReading.value);
-          setLastUpdated(gasReading.timestamp);
-        }
+    try {
+      console.log('📡 Consultando última telemetría...');
+      const latestData = await getLatestTelemetry(deviceId, 'mq4', token);
+      console.log('✅ Respuesta de getLatestTelemetry:', latestData);
 
-        const statsData = await getTelemetryStats(deviceId, 'gas', 'mq4', token);
-        if (statsData) {
-          setStats({ min: statsData.min, max: statsData.max });
-        }
-      } catch (err) {
-        console.error('❌ Error al cargar datos MQ4:', err);
-      } finally {
-        setLoading(false);
+      const gasReading = latestData?.find((r) => r.metric === 'gas');
+      if (gasReading) {
+        setLatest(gasReading.value);
+        setLastUpdated(gasReading.timestamp);
+      } else {
+        console.warn('⚠️ No se encontró lectura de gas en latestData');
       }
-    };
 
-    fetchData();
-  }, [deviceId, token]);
+      console.log('📊 Consultando stats...');
+      const statsData = await getTelemetryStats(deviceId, 'gas', 'mq4', token);
+      if (statsData) {
+        setStats({ min: statsData.min, max: statsData.max });
+      } else {
+        console.warn('⚠️ No se obtuvo statsData');
+      }
+    } catch (err) {
+      console.error('❌ Error al cargar datos MQ4:', err);
+    } finally {
+      setLoading(false);
+      console.log('🔄 Loading finalizado');
+    }
+  };
+
+  fetchData(); // Llamada inicial
+  interval = setInterval(fetchData, 5000); // Cada 5 segundos
+
+  return () => clearInterval(interval); // Limpieza
+}, [deviceId, token]);
+
 
   if (loading) {
+    console.log('⏳ Mostrando ActivityIndicator...');
     return <ActivityIndicator style={{ marginTop: 30 }} />;
   }
 
   if (latest === null || !stats) {
+    console.log('🚫 No hay datos para mostrar: latest o stats null');
     return (
       <View style={{ padding: 20 }}>
         <Text style={{ textAlign: 'center', color: '#555', fontSize: 16 }}>
@@ -67,6 +90,8 @@ export default function Sensor_Detail_MQ4(props: PropsWeb) {
       </View>
     );
   }
+
+  console.log('✅ Renderizando componente con datos');
 
   return (
     <ScrollView contentContainerStyle={styles.container}>

@@ -3,9 +3,14 @@ import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, Status
 import { useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/Auth_Context';
 import { getLatestTelemetry, getTelemetryHistory, getTelemetryStats } from '../../api/telemetry_Api';
-import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
-import MonitoringGaugeCard from './mediciones/monitoring_guage';
 
+import LatestTempReading from './mediciones/dht22_temp/latest_temp_reading';
+import MinMaxTemp from './mediciones/dht22_temp/min_max_temp';
+import TempGraph from './mediciones/dht22_temp/temp_graph';
+
+import LatestHumReading from './mediciones/dht22_hum/latest_hum_reading';
+import MinMaxHum from './mediciones/dht22_hum/min_max_hum';
+import HumGraph from './mediciones/dht22_hum/hum_graph';
 
 interface PropsWeb {
   deviceId?: string;
@@ -18,20 +23,7 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   const { token } = useAuth();
 
   const isWeb = Platform.OS === 'web';
-const deviceId = props.deviceId ?? route.params?.deviceId;
-const deviceName = props.deviceName ?? route.params?.deviceName;
-
-
-  console.log('🧩 Sensor_Detail_DHT22 props:', {
-      deviceId,
-      deviceName,
-      isWeb,
-      routeParams: route.params,
-      props,
-    });
-
-
-  
+  const { deviceId, deviceName } = props;
 
   const [latest, setLatest] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
@@ -48,7 +40,7 @@ const deviceName = props.deviceName ?? route.params?.deviceName;
     try {
       const rawLatest = await getLatestTelemetry(deviceId, 'dht22', token);
       const tempStats = await getTelemetryStats(deviceId, 'temperature', 'dht22', token);
-      const humidityStats = await getTelemetryStats(deviceId, 'humidity', 'dht22', token);
+      const humStats = await getTelemetryStats(deviceId, 'humidity', 'dht22', token);
       const recentHistory = await getTelemetryHistory(deviceId, { sensorType: 'dht22' }, token);
 
       let formattedLatest = null;
@@ -66,7 +58,7 @@ const deviceName = props.deviceName ?? route.params?.deviceName;
       }
 
       setLatest(formattedLatest);
-      setStats({ temperature: tempStats, humidity: humidityStats });
+      setStats({ temperature: tempStats, humidity: humStats });
       setHistory(recentHistory || []);
     } catch (err) {
       console.error('Error fetching telemetry:', err);
@@ -77,9 +69,7 @@ const deviceName = props.deviceName ?? route.params?.deviceName;
 
   if (!deviceId || !deviceName) {
     return (
-      
       <View style={styles.centered}>
-        
         <Text style={{ color: 'red' }}>Faltan parámetros: deviceId o deviceName</Text>
       </View>
     );
@@ -90,43 +80,50 @@ const deviceName = props.deviceName ?? route.params?.deviceName;
   }
 
   return (
-    
     <ScrollView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
       <Text style={styles.title}>{deviceName}</Text>
 
-      <MonitoringGaugeCard
-  value={23}
-  minValue={19}
-  maxValue={24}
-  unit="°C"
-  label="Temperatura"
-  iconName="thermometer"
-  color="#e63946"
-/>
+      {/* TEMPERATURA */}
+      {latest?.temperature !== undefined && (
+        <LatestTempReading value={latest.temperature} />
+      )}
 
-<MonitoringGaugeCard
-  value={57}
-  minValue={1}
-  maxValue={100}
-  unit="% HR"
-  label="Humedad"
-  iconName="water"
-  color="#007BFF"
-/>
+      {stats?.temperature && (
+        <MinMaxTemp
+          min={stats.temperature.min}
+          max={stats.temperature.max}
+        />
+      )}
 
+      {history.length > 0 && (
+        <TempGraph
+          data={history.map((item) => ({
+            timestamp: item.timestamp,
+            temperature: item.temperature,
+          }))}
+        />
+      )}
 
+      {/* HUMEDAD */}
+      {latest?.humidity !== undefined && (
+        <LatestHumReading value={latest.humidity} />
+      )}
 
-      <Text style={styles.sectionTitle}>Historial Reciente</Text>
-      {history.length === 0 ? (
-        <Text style={{ color: '#888', fontStyle: 'italic' }}>No hay datos recientes disponibles.</Text>
-      ) : (
-        history.slice(0, 10).map((item, i) => (
-          <View key={i} style={styles.historyCard}>
-            <Text>🌡️ {item.temperature} °C | 💧 {item.humidity} %</Text>
-            <Text style={styles.timestamp}>{new Date(item.timestamp).toLocaleString()}</Text>
-          </View>
-        ))
+      {stats?.humidity && (
+        <MinMaxHum
+          min={stats.humidity.min}
+          max={stats.humidity.max}
+        />
+      )}
+
+      {history.length > 0 && (
+        <HumGraph
+          data={history.map((item) => ({
+            timestamp: item.timestamp,
+            humidity: item.humidity,
+          }))}
+        />
       )}
     </ScrollView>
   );
@@ -148,28 +145,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1a365d',
     marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1a365d',
-    marginTop: 25,
-    marginBottom: 10,
-  },
-  timestamp: {
-    fontSize: 12,
-    color: '#777',
-    marginTop: 5,
-  },
-  historyCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
-    elevation: 1,
   },
 });
