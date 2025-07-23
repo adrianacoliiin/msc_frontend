@@ -12,7 +12,7 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
 } from 'react-native';
-import { PanGestureHandler, State } from 'react-native-gesture-handler';
+import { PanGestureHandler, State, GestureHandlerRootView } from 'react-native-gesture-handler';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,10 +45,11 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   // ID fijo del usuario responsable
   const FIXED_RESPONSIBLE_ID = '68802ce59d9c2b6f19192fa9';
 
-  // Animaciones - Mismo patrón que NotificationsModal
+  // Animaciones separadas - CLAVE: Separar las animaciones que usan useNativeDriver
   const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
+  // ⚠️ SEPARAR: modalHeightAnim usa useNativeDriver: false, así que debe estar separado
   const [modalHeightAnim] = useState(new Animated.Value(SCREEN_HEIGHT * 0.6));
 
   useEffect(() => {
@@ -76,10 +77,10 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   }, [visible]);
 
-  // Animaciones - Exactamente igual que NotificationsModal
+  // ✅ CORECCIÓN: Separar las animaciones por tipo de useNativeDriver
   useEffect(() => {
     if (isWeb) {
-      // Animación para web (centrado con escala)
+      // Animación para web (centrado con escala) - useNativeDriver: true
       Animated.parallel([
         Animated.timing(overlayOpacity, { 
           toValue: visible ? 1 : 0, 
@@ -93,7 +94,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         }),
       ]).start();
     } else {
-      // Animación para móvil (deslizar desde abajo)
+      // ✅ SEPARAR: Animaciones con useNativeDriver: true
       Animated.parallel([
         Animated.timing(overlayOpacity, { 
           toValue: visible ? 1 : 0, 
@@ -105,34 +106,36 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
           duration: visible ? 500 : 300, 
           useNativeDriver: true 
         }),
-        Animated.timing(modalHeightAnim, { 
-          toValue: visible ? (isExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6) : SCREEN_HEIGHT * 0.6, 
-          duration: visible ? 500 : 300, 
-          useNativeDriver: false 
-        }),
       ]).start();
+
+      // ✅ SEPARAR: Animación de height con useNativeDriver: false (en animación separada)
+      Animated.timing(modalHeightAnim, { 
+        toValue: visible ? (isExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6) : SCREEN_HEIGHT * 0.6, 
+        duration: visible ? 500 : 300, 
+        useNativeDriver: false  // ← Debe estar separado
+      }).start();
     }
   }, [visible, isExpanded]);
 
-  // Función para expandir/contraer el modal
+  // ✅ CORECCIÓN: Función para expandir/contraer - animación separada
   const toggleExpansion = () => {
     if (isWeb) return; // Solo para móvil
     
     const newExpanded = !isExpanded;
     setIsExpanded(newExpanded);
     
+    // ✅ Animación separada solo para height
     Animated.timing(modalHeightAnim, {
       toValue: newExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6,
       duration: 300,
-      useNativeDriver: false,
+      useNativeDriver: false,  // ← Importante: false para height
     }).start();
   };
 
-  // Manejo de gestos para expandir
-  const onGestureEvent = Animated.event(
-    [{ nativeEvent: { translationY: new Animated.Value(0) } }],
-    { useNativeDriver: false }
-  );
+  // Manejo de gestos para expandir - Simplificado
+  const onGestureEvent = (event: any) => {
+    // Opcional: Puedes agregar feedback visual aquí
+  };
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
@@ -235,7 +238,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
 
   const handleBackdropPress = () => onClose();
 
-  // Renderizado para Web - Mismo estilo que NotificationsModal
+  // Renderizado para Web - Sin cambios
   if (isWeb) {
     return (
       <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
@@ -382,179 +385,186 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     );
   }
 
-  // Renderizado para Mobile - Mismo estilo que NotificationsModal
+  // ✅ CORECCIÓN: Renderizado para Mobile - Usar Animated.View sin conflictos
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={handleBackdropPress}>
-        <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-          <TouchableWithoutFeedback>
-            <Animated.View style={[
-              styles.modalContainer, 
-              { 
-                transform: [{ translateY: slideAnim }],
-                height: modalHeightAnim
-              }
-            ]}>
-              <PanGestureHandler
-                onGestureEvent={onGestureEvent}
-                onHandlerStateChange={onHandlerStateChange}
-              >
-                <Animated.View style={styles.gestureArea}>
-                  {/* Indicador de arrastre */}
-                  <View style={styles.dragIndicator} />
-                  
-                  <TouchableOpacity 
-                    style={styles.expandButton}
-                    onPress={toggleExpansion}
-                    activeOpacity={0.7}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <TouchableWithoutFeedback onPress={handleBackdropPress}>
+          <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
+            <TouchableWithoutFeedback>
+              {/* ✅ CORECCIÓN: Usar View normal para height, Animated.View para transform */}
+              <Animated.View style={[
+                styles.modalContainer, 
+                { 
+                  transform: [{ translateY: slideAnim }],
+                  // ✅ Remover height del transform y usar style separado
+                }
+              ]}>
+                {/* ✅ SOLUCIÓN: Envolver el contenido en un View con height animado separado */}
+                <Animated.View style={{ height: modalHeightAnim, backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+                  <PanGestureHandler
+                    onGestureEvent={onGestureEvent}
+                    onHandlerStateChange={onHandlerStateChange}
                   >
-                    <Ionicons 
-                      name={isExpanded ? "chevron-down" : "chevron-up"} 
-                      size={20} 
-                      color="#666" 
-                    />
-                    <Text style={styles.expandText}>
-                      {isExpanded ? "Contraer" : "Expandir"}
-                    </Text>
-                  </TouchableOpacity>
-                </Animated.View>
-              </PanGestureHandler>
-
-              <View style={styles.header}>
-                <TouchableOpacity onPress={onClose} style={styles.backButton}>
-                  <Ionicons name="arrow-back" size={24} color="#333" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
-                <TouchableOpacity onPress={onClose} style={styles.refreshButton}>
-                  <View style={{ width: 24 }} />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView 
-                style={styles.content}
-                showsVerticalScrollIndicator={false}
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
-              >
-                {/* Fecha */}
-                <Text style={styles.label}>Fecha:</Text>
-                <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.inputBox}>
-                  <Text style={styles.inputText}>{date.toDateString()}</Text>
-                  <Ionicons name="calendar-outline" size={20} color="#666" />
-                </TouchableOpacity>
-                {showDatePicker && (
-                  <DateTimePicker
-                    value={date}
-                    mode="date"
-                    display="default"
-                    onChange={(_, selectedDate) => {
-                      setShowDatePicker(false);
-                      if (selectedDate) setDate(selectedDate);
-                    }}
-                  />
-                )}
-
-                {/* Hora */}
-                <Text style={styles.label}>Hora:</Text>
-                <TouchableOpacity onPress={() => setShowTimePicker(true)} style={styles.inputBox}>
-                  <Text style={styles.inputText}>
-                    {time.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                  </Text>
-                  <Ionicons name="time-outline" size={20} color="#666" />
-                </TouchableOpacity>
-                {showTimePicker && (
-                  <DateTimePicker
-                    value={time}
-                    mode="time"
-                    display="default"
-                    onChange={(_, selectedTime) => {
-                      setShowTimePicker(false);
-                      if (selectedTime) setTime(selectedTime);
-                    }}
-                  />
-                )}
-
-                {/* Dispositivo */}
-                <Text style={styles.label}>Dispositivo:</Text>
-                {loading ? (
-                  <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#203D7F" />
-                    <Text style={styles.loadingText}>Cargando dispositivos...</Text>
-                  </View>
-                ) : (
-                  <View style={styles.pickerContainer}>
-                    <Picker
-                      selectedValue={selectedDevice}
-                      onValueChange={(itemValue) => setSelectedDevice(itemValue)}
-                      style={styles.pickerMobile}
-                    >
-                      {devices.map((device) => (
-                        <Picker.Item
-                          key={device._id}
-                          label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
-                          value={device._id}
+                    <Animated.View style={styles.gestureArea}>
+                      {/* Indicador de arrastre */}
+                      <View style={styles.dragIndicator} />
+                      
+                      <TouchableOpacity 
+                        style={styles.expandButton}
+                        onPress={toggleExpansion}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons 
+                          name={isExpanded ? "chevron-down" : "chevron-up"} 
+                          size={20} 
+                          color="#666" 
                         />
-                      ))}
-                    </Picker>
-                  </View>
-                )}
+                        <Text style={styles.expandText}>
+                          {isExpanded ? "Contraer" : "Expandir"}
+                        </Text>
+                      </TouchableOpacity>
+                    </Animated.View>
+                  </PanGestureHandler>
 
-                {/* Prioridad */}
-                <Text style={styles.label}>Prioridad:</Text>
-                <View style={styles.priorityContainer}>
-                  {['low', 'medium', 'high'].map((priority) => (
-                    <TouchableOpacity
-                      key={priority}
-                      style={[
-                        styles.priorityButton,
-                        selectedPriority === priority && {
-                          backgroundColor: getPriorityColor(priority),
-                          borderColor: getPriorityColor(priority),
-                        }
-                      ]}
-                      onPress={() => setSelectedPriority(priority as 'low' | 'medium' | 'high')}
-                      activeOpacity={0.7}
-                    >
-                      <View style={[
-                        styles.priorityDot,
-                        { backgroundColor: getPriorityColor(priority) }
-                      ]} />
-                      <Text style={[
-                        styles.priorityText,
-                        selectedPriority === priority && { color: '#fff' }
-                      ]}>
-                        {getPriorityText(priority)}
-                      </Text>
+                  <View style={styles.header}>
+                    <TouchableOpacity onPress={onClose} style={styles.backButton}>
+                      <Ionicons name="arrow-back" size={24} color="#333" />
                     </TouchableOpacity>
-                  ))}
-                </View>
+                    <Text style={styles.headerTitle}>Nuevo mantenimiento</Text>
+                    <TouchableOpacity onPress={onClose} style={styles.refreshButton}>
+                      <View style={{ width: 24 }} />
+                    </TouchableOpacity>
+                  </View>
 
-                {/* Botones */}
-                <View style={styles.buttonRow}>
-                  <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
-                    <Text style={styles.buttonText_b}>Cancelar</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={handleSave}
-                    disabled={saving}
-                    style={[styles.button, styles.saveButton, saving && styles.disabledButton]}
+                  <ScrollView 
+                    style={styles.content}
+                    showsVerticalScrollIndicator={false}
+                    bounces={false}
+                    keyboardShouldPersistTaps="handled"
                   >
-                    {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
-                    <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
-                  </TouchableOpacity>
-                </View>
+                    {/* Fecha */}
+                    <Text style={styles.label}>Fecha:</Text>
+                    <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.inputBox}>
+                      <Text style={styles.inputText}>{date.toDateString()}</Text>
+                      <Ionicons name="calendar-outline" size={20} color="#666" />
+                    </TouchableOpacity>
+                    {showDatePicker && (
+                      <DateTimePicker
+                        value={date}
+                        mode="date"
+                        display="default"
+                        onChange={(_, selectedDate) => {
+                          setShowDatePicker(false);
+                          if (selectedDate) setDate(selectedDate);
+                        }}
+                      />
+                    )}
 
-                {/* Espaciado adicional para scroll */}
-                <View style={{ height: 50 }} />
-              </ScrollView>
-            </Animated.View>
-          </TouchableWithoutFeedback>
-        </Animated.View>
-      </TouchableWithoutFeedback>
+                    {/* Hora */}
+                    <Text style={styles.label}>Hora:</Text>
+                    <TouchableOpacity onPress={() => setShowTimePicker(true)} style={styles.inputBox}>
+                      <Text style={styles.inputText}>
+                        {time.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                      </Text>
+                      <Ionicons name="time-outline" size={20} color="#666" />
+                    </TouchableOpacity>
+                    {showTimePicker && (
+                      <DateTimePicker
+                        value={time}
+                        mode="time"
+                        display="default"
+                        onChange={(_, selectedTime) => {
+                          setShowTimePicker(false);
+                          if (selectedTime) setTime(selectedTime);
+                        }}
+                      />
+                    )}
+
+                    {/* Dispositivo */}
+                    <Text style={styles.label}>Dispositivo:</Text>
+                    {loading ? (
+                      <View style={styles.loadingContainer}>
+                        <ActivityIndicator size="large" color="#203D7F" />
+                        <Text style={styles.loadingText}>Cargando dispositivos...</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.pickerContainer}>
+                        <Picker
+                          selectedValue={selectedDevice}
+                          onValueChange={(itemValue) => setSelectedDevice(itemValue)}
+                          style={styles.pickerMobile}
+                        >
+                          {devices.map((device) => (
+                            <Picker.Item
+                              key={device._id}
+                              label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
+                              value={device._id}
+                            />
+                          ))}
+                        </Picker>
+                      </View>
+                    )}
+
+                    {/* Prioridad */}
+                    <Text style={styles.label}>Prioridad:</Text>
+                    <View style={styles.priorityContainer}>
+                      {['low', 'medium', 'high'].map((priority) => (
+                        <TouchableOpacity
+                          key={priority}
+                          style={[
+                            styles.priorityButton,
+                            selectedPriority === priority && {
+                              backgroundColor: getPriorityColor(priority),
+                              borderColor: getPriorityColor(priority),
+                            }
+                          ]}
+                          onPress={() => setSelectedPriority(priority as 'low' | 'medium' | 'high')}
+                          activeOpacity={0.7}
+                        >
+                          <View style={[
+                            styles.priorityDot,
+                            { backgroundColor: getPriorityColor(priority) }
+                          ]} />
+                          <Text style={[
+                            styles.priorityText,
+                            selectedPriority === priority && { color: '#fff' }
+                          ]}>
+                            {getPriorityText(priority)}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    {/* Botones */}
+                    <View style={styles.buttonRow}>
+                      <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
+                        <Text style={styles.buttonText_b}>Cancelar</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={handleSave}
+                        disabled={saving}
+                        style={[styles.button, styles.saveButton, saving && styles.disabledButton]}
+                      >
+                        {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
+                        <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Espaciado adicional para scroll */}
+                    <View style={{ height: 50 }} />
+                  </ScrollView>
+                </Animated.View>
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
+// Estilos sin cambios
 const styles = StyleSheet.create({
   // Estilos para móvil (originales del NotificationsModal)
   overlay: {
