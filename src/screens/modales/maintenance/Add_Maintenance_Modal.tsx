@@ -29,13 +29,17 @@ interface Props {
 
 export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Props) {
   const [date, setDate] = useState(new Date());
-  const [showPicker, setShowPicker] = useState(false);
+  const [time, setTime] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   const [devices, setDevices] = useState<any[]>([]);
   const [selectedDevice, setSelectedDevice] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [responsibleId, setResponsibleId] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const { token } = useAuth();
+  
+  // ID fijo del usuario responsable
+  const FIXED_RESPONSIBLE_ID = '68802ce59d9c2b6f19192fa9';
 
   // Animaciones
   const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
@@ -60,25 +64,9 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
       }
     };
 
-    const fetchProfile = async () => {
-      try {
-        const res = await fetch(`${USERS_URL}/users/profile`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const json = await res.json();
-        if (json.success) {
-          setResponsibleId(json.data.id);
-        }
-      } catch (err) {
-        console.error('Error fetching profile:', err);
-      }
-    };
-
     if (visible) {
       setLoading(true);
-      Promise.all([fetchDevices(), fetchProfile()]).finally(() => setLoading(false));
+      fetchDevices().finally(() => setLoading(false));
     }
   }, [visible]);
 
@@ -135,10 +123,14 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
 
     try {
+      // Combinar fecha y hora
+      const combinedDateTime = new Date(date);
+      combinedDateTime.setHours(time.getHours(), time.getMinutes(), 0, 0);
+
       await onSave({
-        date: date.toISOString(),
+        date: combinedDateTime.toISOString(),
         device_id: selectedDevice,
-        responsible_id: responsibleId,
+        responsible_id: FIXED_RESPONSIBLE_ID,
       });
 
       Toast.show({
@@ -191,7 +183,43 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                       type="date"
                       value={date.toISOString().split('T')[0]}
                       onChange={(e) => setDate(new Date(e.target.value))}
-                      style={styles.webInput}
+                      style={{
+                        width: '100%',
+                        height: 50,
+                        borderRadius: 12,
+                        border: '1px solid #e9ecef',
+                        padding: '12px 16px',
+                        fontSize: 16,
+                        fontFamily: 'system-ui, -apple-system, sans-serif',
+                        backgroundColor: '#f8f9fa',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </View>
+
+                  {/* Hora */}
+                  <Text style={styles.label}>Hora:</Text>
+                  <View style={styles.inputWrapper}>
+                    <input
+                      type="time"
+                      value={time.toTimeString().slice(0, 5)}
+                      onChange={(e) => {
+                        const [hours, minutes] = e.target.value.split(':');
+                        const newTime = new Date(time);
+                        newTime.setHours(parseInt(hours), parseInt(minutes));
+                        setTime(newTime);
+                      }}
+                      style={{
+                        width: '100%',
+                        height: 50,
+                        borderRadius: 12,
+                        border: '1px solid #e9ecef',
+                        padding: '12px 16px',
+                        fontSize: 16,
+                        fontFamily: 'system-ui, -apple-system, sans-serif',
+                        backgroundColor: '#f8f9fa',
+                        boxSizing: 'border-box'
+                      }}
                     />
                   </View>
 
@@ -239,7 +267,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     );
   }
 
-  // Renderizado para Mobile (nuevo estilo similar a NotificationsModal)
+  // Renderizado para Mobile
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={handleBackdropPress}>
@@ -257,18 +285,38 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
               <View style={styles.content}>
                 {/* Fecha */}
                 <Text style={styles.label}>Fecha:</Text>
-                <TouchableOpacity onPress={() => setShowPicker(true)} style={styles.inputBox}>
+                <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.inputBox}>
                   <Text style={styles.inputText}>{date.toDateString()}</Text>
                   <Ionicons name="calendar-outline" size={20} color="#666" />
                 </TouchableOpacity>
-                {showPicker && (
+                {showDatePicker && (
                   <DateTimePicker
                     value={date}
                     mode="date"
                     display="default"
                     onChange={(_, selectedDate) => {
-                      setShowPicker(false);
+                      setShowDatePicker(false);
                       if (selectedDate) setDate(selectedDate);
+                    }}
+                  />
+                )}
+
+                {/* Hora */}
+                <Text style={styles.label}>Hora:</Text>
+                <TouchableOpacity onPress={() => setShowTimePicker(true)} style={styles.inputBox}>
+                  <Text style={styles.inputText}>
+                    {time.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                  </Text>
+                  <Ionicons name="time-outline" size={20} color="#666" />
+                </TouchableOpacity>
+                {showTimePicker && (
+                  <DateTimePicker
+                    value={time}
+                    mode="time"
+                    display="default"
+                    onChange={(_, selectedTime) => {
+                      setShowTimePicker(false);
+                      if (selectedTime) setTime(selectedTime);
                     }}
                   />
                 )}
@@ -322,7 +370,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
 }
 
 const styles = StyleSheet.create({
-  // Estilos para móvil (nuevo estilo similar a NotificationsModal)
+  // Estilos para móvil
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -390,7 +438,7 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   placeholder: {
-    width: 34, // Same width as back/close button to center the title
+    width: 34,
   },
   headerTitle: {
     fontSize: 20,
@@ -488,17 +536,6 @@ const styles = StyleSheet.create({
   },
   
   // Estilos para web específicos
-  webInput: {
-    width: '100%',
-    height: 50,
-    borderRadius: 12,
-    border: '1px solid #e9ecef',
-    padding: '12px 16px',
-    fontSize: 16,
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-    boxSizing: 'border-box',
-    backgroundColor: '#f8f9fa',
-  },
   inputWrapper: {
     width: '100%',
     marginBottom: 8,
@@ -511,15 +548,11 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 50,
     borderRadius: 12,
-    border: '1px solid #e9ecef',
+    borderWidth: 1,
+    borderColor: '#e9ecef',
     paddingHorizontal: 16,
     fontSize: 16,
     backgroundColor: '#f8f9fa',
-    appearance: 'none',
-    backgroundImage: `url("data:image/svg+xml,%3Csvg fill='%23666' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E")`,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 16px center',
-    backgroundSize: 16,
   },
   loader: {
     paddingVertical: 20,
