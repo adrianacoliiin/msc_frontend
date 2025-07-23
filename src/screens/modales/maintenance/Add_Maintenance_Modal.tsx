@@ -11,6 +11,8 @@ import {
   Dimensions,
   TouchableWithoutFeedback,
   ScrollView,
+  Alert,
+  TextInput,
 } from 'react-native';
 import { PanGestureHandler, State, GestureHandlerRootView } from 'react-native-gesture-handler';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -23,10 +25,33 @@ import Toast from 'react-native-toast-message';
 const { height: SCREEN_HEIGHT, width: SCREEN_WIDTH } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
+interface Room {
+  _id: string;
+  number: string;
+  name: string;
+  description: string;
+  floor: number;
+  capacity: number;
+  status: string;
+}
+
+interface Device {
+  _id: string;
+  name: string;
+  roomId: {
+    _id: string;
+    number: string;
+    name: string;
+    floor: number;
+  };
+  sensors: any[];
+  status: string;
+}
+
 interface Props {
   visible: boolean;
   onClose: () => void;
-  onSave: (data: { date: string; device_id: string; responsible_id: string; priority: 'low' | 'medium' | 'high' }) => Promise<void>;
+  onSave: (data: { date: string; device_id: string; responsible_id: string; priority: 'low' | 'medium' | 'high'; description?: string }) => Promise<void>;
 }
 
 export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Props) {
@@ -34,53 +59,128 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   const [time, setTime] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [devices, setDevices] = useState<any[]>([]);
+  
+  // Estados para habitaciones y dispositivos
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [selectedRoom, setSelectedRoom] = useState<string>('');
   const [selectedDevice, setSelectedDevice] = useState<string>('');
   const [selectedPriority, setSelectedPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [loading, setLoading] = useState(true);
+  const [description, setDescription] = useState<string>('');
+  
+  // Estados para los dropdowns
+  const [showRoomDropdown, setShowRoomDropdown] = useState(false);
+  const [showDeviceDropdown, setShowDeviceDropdown] = useState(false);
+  
+  // Estados de carga
+  const [loadingRooms, setLoadingRooms] = useState(true);
+  const [loadingDevices, setLoadingDevices] = useState(false);
   const [saving, setSaving] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  
   const { token } = useAuth();
   
   // ID fijo del usuario responsable
   const FIXED_RESPONSIBLE_ID = '68802ce59d9c2b6f19192fa9';
 
-  // Animaciones separadas - CLAVE: Separar las animaciones que usan useNativeDriver
+  // Animaciones separadas
   const [slideAnim] = useState(new Animated.Value(isWeb ? 0 : SCREEN_HEIGHT));
   const [overlayOpacity] = useState(new Animated.Value(0));
   const [scaleAnim] = useState(new Animated.Value(isWeb ? 0.8 : 1));
-  // ⚠️ SEPARAR: modalHeightAnim usa useNativeDriver: false, así que debe estar separado
   const [modalHeightAnim] = useState(new Animated.Value(SCREEN_HEIGHT * 0.6));
 
-  useEffect(() => {
-    const fetchDevices = async () => {
-      try {
-        const res = await fetch(`${DEVICES_URL}/api/devices`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const json = await res.json();
-        if (json.success) {
-          setDevices(json.data);
-          if (json.data.length > 0) setSelectedDevice(json.data[0]._id);
-        }
-      } catch (err) {
-        console.error('Error fetching devices:', err);
+  // Función para obtener habitaciones
+  const fetchRooms = async () => {
+    setLoadingRooms(true);
+    try {
+      const res = await fetch(`${DEVICES_URL}/api/rooms`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+      
+      if (json.success && Array.isArray(json.data)) {
+        setRooms(json.data);
+      } else {
+        console.error('Error en respuesta de habitaciones:', json);
+        throw new Error('No se pudieron obtener las habitaciones');
       }
-    };
+    } catch (err) {
+      console.error('Error fetching rooms:', err);
+      Alert.alert('Error', 'No se pudieron cargar las habitaciones');
+    } finally {
+      setLoadingRooms(false);
+    }
+  };
 
+  // Función para obtener dispositivos por habitación
+  const fetchDevicesByRoom = async (roomId: string) => {
+    if (!roomId) {
+      setDevices([]);
+      setSelectedDevice('');
+      return;
+    }
+
+    setLoadingDevices(true);
+    try {
+      const res = await fetch(`${DEVICES_URL}/api/devices/room/${roomId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const json = await res.json();
+      
+      if (json.success && Array.isArray(json.data)) {
+        setDevices(json.data);
+        if (json.data.length > 0) {
+          setSelectedDevice(json.data[0]._id);
+        } else {
+          setSelectedDevice('');
+        }
+      } else {
+        console.error('Error en respuesta de dispositivos:', json);
+        setDevices([]);
+        setSelectedDevice('');
+      }
+    } catch (err) {
+      console.error('Error fetching devices by room:', err);
+      setDevices([]);
+      setSelectedDevice('');
+      Alert.alert('Error', 'No se pudieron cargar los dispositivos de esta habitación');
+    } finally {
+      setLoadingDevices(false);
+    }
+  };
+
+  // Efecto para cargar habitaciones cuando se abre el modal
+  useEffect(() => {
     if (visible) {
-      setLoading(true);
-      setIsExpanded(false); // Reset expansion state
-      fetchDevices().finally(() => setLoading(false));
+      setLoadingRooms(true);
+      setIsExpanded(false);
+      setSelectedRoom('');
+      setSelectedDevice('');
+      setDevices([]);
+      setShowRoomDropdown(false);
+      setShowDeviceDropdown(false);
+      setDescription('');
+      fetchRooms();
     }
   }, [visible]);
 
-  // ✅ CORECCIÓN: Separar las animaciones por tipo de useNativeDriver
+  // Efecto para cargar dispositivos cuando cambia la habitación seleccionada
+  useEffect(() => {
+    if (selectedRoom) {
+      fetchDevicesByRoom(selectedRoom);
+    } else {
+      setDevices([]);
+      setSelectedDevice('');
+    }
+  }, [selectedRoom]);
+
+  // Animaciones
   useEffect(() => {
     if (isWeb) {
-      // Animación para web (centrado con escala) - useNativeDriver: true
       Animated.parallel([
         Animated.timing(overlayOpacity, { 
           toValue: visible ? 1 : 0, 
@@ -94,7 +194,6 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         }),
       ]).start();
     } else {
-      // ✅ SEPARAR: Animaciones con useNativeDriver: true
       Animated.parallel([
         Animated.timing(overlayOpacity, { 
           toValue: visible ? 1 : 0, 
@@ -108,47 +207,38 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         }),
       ]).start();
 
-      // ✅ SEPARAR: Animación de height con useNativeDriver: false (en animación separada)
       Animated.timing(modalHeightAnim, { 
         toValue: visible ? (isExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6) : SCREEN_HEIGHT * 0.6, 
         duration: visible ? 500 : 300, 
-        useNativeDriver: false  // ← Debe estar separado
+        useNativeDriver: false
       }).start();
     }
   }, [visible, isExpanded]);
 
-  // ✅ CORECCIÓN: Función para expandir/contraer - animación separada
   const toggleExpansion = () => {
-    if (isWeb) return; // Solo para móvil
+    if (isWeb) return;
     
     const newExpanded = !isExpanded;
     setIsExpanded(newExpanded);
     
-    // ✅ Animación separada solo para height
     Animated.timing(modalHeightAnim, {
       toValue: newExpanded ? SCREEN_HEIGHT * 0.95 : SCREEN_HEIGHT * 0.6,
       duration: 300,
-      useNativeDriver: false,  // ← Importante: false para height
+      useNativeDriver: false,
     }).start();
   };
 
-  // Manejo de gestos para expandir - Simplificado
-  const onGestureEvent = (event: any) => {
-    // Opcional: Puedes agregar feedback visual aquí
-  };
+  const onGestureEvent = (event: any) => {};
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.state === State.END) {
       const { translationY, velocityY } = event.nativeEvent;
       
-      // Si swipe hacia arriba (negativo) o velocidad hacia arriba
       if (translationY < -50 || velocityY < -500) {
         if (!isExpanded) {
           toggleExpansion();
         }
-      }
-      // Si swipe hacia abajo (positivo) o velocidad hacia abajo
-      else if (translationY > 50 || velocityY > 500) {
+      } else if (translationY > 50 || velocityY > 500) {
         if (isExpanded) {
           toggleExpansion();
         }
@@ -156,7 +246,41 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   };
 
+  // Función para manejar la selección de habitación
+  const handleRoomSelect = (room: Room) => {
+    setSelectedRoom(room._id);
+    setShowRoomDropdown(false);
+  };
+
+  // Función para manejar la selección de dispositivo
+  const handleDeviceSelect = (device: Device) => {
+    setSelectedDevice(device._id);
+    setShowDeviceDropdown(false);
+  };
+
+  // Función para obtener el nombre de la habitación seleccionada
+  const getSelectedRoomName = () => {
+    const room = rooms.find(r => r._id === selectedRoom);
+    return room ? `${room.name} - Piso ${room.floor} (${room.number})` : 'Selecciona una habitación';
+  };
+
+  // Función para obtener el nombre del dispositivo seleccionado
+  const getSelectedDeviceName = () => {
+    const device = devices.find(d => d._id === selectedDevice);
+    return device ? `${device.name} - ${device.status}` : 'Selecciona un dispositivo';
+  };
+
   const handleSave = async () => {
+    if (!selectedRoom) {
+      Alert.alert('Error', 'Debes seleccionar una habitación');
+      return;
+    }
+
+    if (!selectedDevice) {
+      Alert.alert('Error', 'Debes seleccionar un dispositivo');
+      return;
+    }
+
     setSaving(true);
 
     const today = new Date();
@@ -176,7 +300,6 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
 
     try {
-      // Combinar fecha y hora
       const combinedDateTime = new Date(date);
       combinedDateTime.setHours(time.getHours(), time.getMinutes(), 0, 0);
 
@@ -185,6 +308,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
         device_id: selectedDevice,
         responsible_id: FIXED_RESPONSIBLE_ID,
         priority: selectedPriority,
+        description: description.trim() || undefined,
       });
 
       Toast.show({
@@ -208,7 +332,6 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   };
 
-  // Función para obtener el color de la prioridad
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'high':
@@ -222,7 +345,6 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   };
 
-  // Función para obtener el texto de la prioridad
   const getPriorityText = (priority: string) => {
     switch (priority) {
       case 'high':
@@ -236,9 +358,13 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     }
   };
 
-  const handleBackdropPress = () => onClose();
+  const handleBackdropPress = () => {
+    setShowRoomDropdown(false);
+    setShowDeviceDropdown(false);
+    onClose();
+  };
 
-  // Renderizado para Web - Sin cambios
+  // Renderizado para Web
   if (isWeb) {
     return (
       <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
@@ -259,7 +385,11 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                   </TouchableOpacity>
                 </View>
 
-                <View style={styles.contentWeb}>
+                <ScrollView 
+                  style={styles.contentWeb}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.scrollContentWeb}
+                >
                   {/* Fecha */}
                   <Text style={styles.label}>Fecha:</Text>
                   <View style={styles.inputWrapper}>
@@ -307,28 +437,127 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                     />
                   </View>
 
-                  {/* Dispositivo */}
+                  {/* Habitación - Dropdown personalizado para web */}
+                  <Text style={styles.label}>Habitación:</Text>
+                  {loadingRooms ? (
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator size="large" color="#203D7F" />
+                      <Text style={styles.loadingText}>Cargando habitaciones...</Text>
+                    </View>
+                  ) : (
+                    <View style={styles.dropdownContainer}>
+                      <TouchableOpacity 
+                        style={styles.dropdownButton}
+                        onPress={() => setShowRoomDropdown(!showRoomDropdown)}
+                      >
+                        <Text style={[
+                          styles.dropdownButtonText,
+                          !selectedRoom && styles.placeholderText
+                        ]}>
+                          {getSelectedRoomName()}
+                        </Text>
+                        <Ionicons 
+                          name={showRoomDropdown ? "chevron-up" : "chevron-down"} 
+                          size={20} 
+                          color="#666" 
+                        />
+                      </TouchableOpacity>
+
+                      {showRoomDropdown && (
+                        <View style={styles.dropdownList}>
+                          <ScrollView 
+                            style={styles.dropdownScrollView}
+                            showsVerticalScrollIndicator={false}
+                            nestedScrollEnabled={true}
+                          >
+                            {rooms.map((item) => (
+                              <TouchableOpacity
+                                key={item._id}
+                                style={[
+                                  styles.dropdownItem,
+                                  selectedRoom === item._id && styles.selectedDropdownItem
+                                ]}
+                                onPress={() => handleRoomSelect(item)}
+                              >
+                                <Text style={[
+                                  styles.dropdownItemText,
+                                  selectedRoom === item._id && styles.selectedDropdownItemText
+                                ]}>
+                                  {`${item.name} - Piso ${item.floor} (${item.number})`}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </ScrollView>
+                        </View>
+                      )}
+                    </View>
+                  )}
+
+                  {/* Dispositivo - Dropdown personalizado para web */}
                   <Text style={styles.label}>Dispositivo:</Text>
-                  {loading ? (
+                  {!selectedRoom ? (
+                    <View style={styles.disabledPickerWrapper}>
+                      <Text style={styles.disabledText}>
+                        Primero selecciona una habitación
+                      </Text>
+                    </View>
+                  ) : loadingDevices ? (
                     <View style={styles.loadingContainer}>
                       <ActivityIndicator size="large" color="#203D7F" />
                       <Text style={styles.loadingText}>Cargando dispositivos...</Text>
                     </View>
+                  ) : devices.length === 0 ? (
+                    <View style={styles.disabledPickerWrapper}>
+                      <Text style={styles.disabledText}>
+                        No hay dispositivos en esta habitación
+                      </Text>
+                    </View>
                   ) : (
-                    <View style={styles.pickerWrapper}>
-                      <Picker
-                        selectedValue={selectedDevice}
-                        onValueChange={(itemValue) => setSelectedDevice(itemValue)}
-                        style={styles.pickerWeb}
+                    <View style={styles.dropdownContainer}>
+                      <TouchableOpacity 
+                        style={styles.dropdownButton}
+                        onPress={() => setShowDeviceDropdown(!showDeviceDropdown)}
                       >
-                        {devices.map((device) => (
-                          <Picker.Item
-                            key={device._id}
-                            label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
-                            value={device._id}
-                          />
-                        ))}
-                      </Picker>
+                        <Text style={[
+                          styles.dropdownButtonText,
+                          !selectedDevice && styles.placeholderText
+                        ]}>
+                          {getSelectedDeviceName()}
+                        </Text>
+                        <Ionicons 
+                          name={showDeviceDropdown ? "chevron-up" : "chevron-down"} 
+                          size={20} 
+                          color="#666" 
+                        />
+                      </TouchableOpacity>
+
+                      {showDeviceDropdown && (
+                        <View style={styles.dropdownList}>
+                          <ScrollView 
+                            style={styles.dropdownScrollView}
+                            showsVerticalScrollIndicator={false}
+                            nestedScrollEnabled={true}
+                          >
+                            {devices.map((item) => (
+                              <TouchableOpacity
+                                key={item._id}
+                                style={[
+                                  styles.dropdownItem,
+                                  selectedDevice === item._id && styles.selectedDropdownItem
+                                ]}
+                                onPress={() => handleDeviceSelect(item)}
+                              >
+                                <Text style={[
+                                  styles.dropdownItemText,
+                                  selectedDevice === item._id && styles.selectedDropdownItemText
+                                ]}>
+                                  {`${item.name} - ${item.status}`}
+                                </Text>
+                              </TouchableOpacity>
+                            ))}
+                          </ScrollView>
+                        </View>
+                      )}
                     </View>
                   )}
 
@@ -362,6 +591,29 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                     ))}
                   </View>
 
+                  {/* Descripción */}
+                  <Text style={styles.label}>Descripción (opcional):</Text>
+                  <View style={styles.inputWrapper}>
+                    <textarea
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Describe los detalles del mantenimiento..."
+                      style={{
+                        width: '100%',
+                        minHeight: 80,
+                        maxHeight: 120,
+                        borderRadius: 12,
+                        border: '1px solid #e9ecef',
+                        padding: '12px 16px',
+                        fontSize: 16,
+                        fontFamily: 'system-ui, -apple-system, sans-serif',
+                        backgroundColor: '#f8f9fa',
+                        boxSizing: 'border-box',
+                        resize: 'vertical',
+                      }}
+                    />
+                  </View>
+
                   {/* Botones */}
                   <View style={styles.buttonRow}>
                     <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
@@ -369,14 +621,18 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={handleSave}
-                      disabled={saving}
-                      style={[styles.button, styles.saveButton]}
+                      disabled={saving || !selectedRoom || !selectedDevice}
+                      style={[
+                        styles.button, 
+                        styles.saveButton,
+                        (saving || !selectedRoom || !selectedDevice) && styles.disabledButton
+                      ]}
                     >
                       {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
                       <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
+                </ScrollView>
               </Animated.View>
             </TouchableWithoutFeedback>
           </Animated.View>
@@ -385,29 +641,32 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
     );
   }
 
-  // ✅ CORECCIÓN: Renderizado para Mobile - Usar Animated.View sin conflictos
+  // Renderizado para Mobile
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <TouchableWithoutFeedback onPress={handleBackdropPress}>
+        <TouchableWithoutFeedback onPress={() => {
+          setShowRoomDropdown(false);
+          setShowDeviceDropdown(false);
+          onClose();
+        }}>
           <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
             <TouchableWithoutFeedback>
-              {/* ✅ CORECCIÓN: Usar View normal para height, Animated.View para transform */}
               <Animated.View style={[
                 styles.modalContainer, 
-                { 
-                  transform: [{ translateY: slideAnim }],
-                  // ✅ Remover height del transform y usar style separado
-                }
+                { transform: [{ translateY: slideAnim }] }
               ]}>
-                {/* ✅ SOLUCIÓN: Envolver el contenido en un View con height animado separado */}
-                <Animated.View style={{ height: modalHeightAnim, backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+                <Animated.View style={{ 
+                  height: modalHeightAnim, 
+                  backgroundColor: '#fff', 
+                  borderTopLeftRadius: 20, 
+                  borderTopRightRadius: 20 
+                }}>
                   <PanGestureHandler
                     onGestureEvent={onGestureEvent}
                     onHandlerStateChange={onHandlerStateChange}
                   >
                     <Animated.View style={styles.gestureArea}>
-                      {/* Indicador de arrastre */}
                       <View style={styles.dragIndicator} />
                       
                       <TouchableOpacity 
@@ -481,28 +740,135 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                       />
                     )}
 
-                    {/* Dispositivo */}
+                    {/* Habitación - Dropdown personalizado para móvil */}
+                    <Text style={styles.label}>Habitación:</Text>
+                    {loadingRooms ? (
+                      <View style={styles.loadingContainer}>
+                        <ActivityIndicator size="large" color="#203D7F" />
+                        <Text style={styles.loadingText}>Cargando habitaciones...</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.dropdownContainer}>
+                        <TouchableOpacity 
+                          style={styles.dropdownButton}
+                          onPress={() => setShowRoomDropdown(!showRoomDropdown)}
+                        >
+                          <Text style={[
+                            styles.dropdownButtonText,
+                            !selectedRoom && styles.placeholderText
+                          ]}>
+                            {getSelectedRoomName()}
+                          </Text>
+                          <Ionicons 
+                            name={showRoomDropdown ? "chevron-up" : "chevron-down"} 
+                            size={20} 
+                            color="#666" 
+                          />
+                        </TouchableOpacity>
+
+                        {showRoomDropdown && (
+                          <View style={styles.dropdownList}>
+                            <ScrollView 
+                              style={styles.dropdownScrollView}
+                              showsVerticalScrollIndicator={false}
+                              nestedScrollEnabled={true}
+                            >
+                              {rooms.map((item) => (
+                                <TouchableOpacity
+                                  key={item._id}
+                                  style={[
+                                    styles.dropdownItem,
+                                    selectedRoom === item._id && styles.selectedDropdownItem
+                                  ]}
+                                  onPress={() => handleRoomSelect(item)}
+                                >
+                                  <Text style={[
+                                    styles.dropdownItemText,
+                                    selectedRoom === item._id && styles.selectedDropdownItemText
+                                  ]}>
+                                    {`${item.name} - Piso ${item.floor} (${item.number})`}
+                                  </Text>
+                                </TouchableOpacity>
+                              ))}
+                            </ScrollView>
+                          </View>
+                        )}
+                      </View>
+                    )}
+
+                    {/* Dispositivo - Dropdown personalizado para móvil */}
                     <Text style={styles.label}>Dispositivo:</Text>
-                    {loading ? (
+                    {!selectedRoom ? (
+                      <TouchableOpacity 
+                        style={styles.disabledInputBox}
+                        onPress={() => Alert.alert(
+                          'Habitación requerida',
+                          'Primero debes seleccionar una habitación antes de elegir un dispositivo.'
+                        )}
+                      >
+                        <Text style={styles.disabledText}>
+                          Primero selecciona una habitación
+                        </Text>
+                        <Ionicons name="lock-closed-outline" size={20} color="#999" />
+                      </TouchableOpacity>
+                    ) : loadingDevices ? (
                       <View style={styles.loadingContainer}>
                         <ActivityIndicator size="large" color="#203D7F" />
                         <Text style={styles.loadingText}>Cargando dispositivos...</Text>
                       </View>
+                    ) : devices.length === 0 ? (
+                      <View style={styles.disabledInputBox}>
+                        <Text style={styles.disabledText}>
+                          No hay dispositivos en esta habitación
+                        </Text>
+                        <Ionicons name="alert-circle-outline" size={20} color="#999" />
+                      </View>
                     ) : (
-                      <View style={styles.pickerContainer}>
-                        <Picker
-                          selectedValue={selectedDevice}
-                          onValueChange={(itemValue) => setSelectedDevice(itemValue)}
-                          style={styles.pickerMobile}
+                      <View style={styles.dropdownContainer}>
+                        <TouchableOpacity 
+                          style={styles.dropdownButton}
+                          onPress={() => setShowDeviceDropdown(!showDeviceDropdown)}
                         >
-                          {devices.map((device) => (
-                            <Picker.Item
-                              key={device._id}
-                              label={`${device.name} - ${device.roomId?.name || 'Sin habitación'}`}
-                              value={device._id}
-                            />
-                          ))}
-                        </Picker>
+                          <Text style={[
+                            styles.dropdownButtonText,
+                            !selectedDevice && styles.placeholderText
+                          ]}>
+                            {getSelectedDeviceName()}
+                          </Text>
+                          <Ionicons 
+                            name={showDeviceDropdown ? "chevron-up" : "chevron-down"} 
+                            size={20} 
+                            color="#666" 
+                          />
+                        </TouchableOpacity>
+
+                        {showDeviceDropdown && (
+                          <View style={styles.dropdownList}>
+                            <ScrollView 
+                              style={styles.dropdownScrollView}
+                              showsVerticalScrollIndicator={false}
+                              nestedScrollEnabled={true}
+                            >
+                              {devices.map((item) => (
+                                <TouchableOpacity
+                                  key={item._id}
+                                  style={[
+                                    styles.dropdownItem,
+                                    selectedDevice === item._id && styles.selectedDropdownItem
+                                  ]}
+                                  onPress={() => handleDeviceSelect(item)}
+                                >
+                                  <Text style={[
+                                    styles.dropdownItemText,
+                                    selectedDevice === item._id && styles.selectedDropdownItemText
+                                  ]}>
+                                    {`${item.name} - ${item.status}`}
+                                  </Text>
+                                </TouchableOpacity>
+                              ))}
+                            </ScrollView>
+                          </View>
+                        )}
                       </View>
                     )}
 
@@ -536,6 +902,21 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                       ))}
                     </View>
 
+                    {/* Descripción */}
+                    <Text style={styles.label}>Descripción (opcional):</Text>
+                    <View style={styles.textAreaContainer}>
+                      <TextInput
+                        style={styles.textAreaInput}
+                        value={description}
+                        onChangeText={setDescription}
+                        placeholder="Describe los detalles del mantenimiento..."
+                        placeholderTextColor="#999"
+                        multiline={true}
+                        numberOfLines={4}
+                        textAlignVertical="top"
+                      />
+                    </View>
+
                     {/* Botones */}
                     <View style={styles.buttonRow}>
                       <TouchableOpacity onPress={onClose} style={[styles.button, styles.cancelButton]}>
@@ -543,8 +924,12 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={handleSave}
-                        disabled={saving}
-                        style={[styles.button, styles.saveButton, saving && styles.disabledButton]}
+                        disabled={saving || !selectedRoom || !selectedDevice}
+                        style={[
+                          styles.button, 
+                          styles.saveButton, 
+                          (saving || !selectedRoom || !selectedDevice) && styles.disabledButton
+                        ]}
                       >
                         {saving && <ActivityIndicator size="small" color="#fff" style={styles.buttonLoader} />}
                         <Text style={styles.buttonText_w}>{saving ? 'Guardando...' : 'Guardar'}</Text>
@@ -564,7 +949,7 @@ export default function Add_Maintenance_Modal({ visible, onClose, onSave }: Prop
   );
 }
 
-// Estilos sin cambios
+// Estilos actualizados
 const styles = StyleSheet.create({
   // Estilos para móvil (originales del NotificationsModal)
   overlay: {
@@ -615,7 +1000,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   
-  // Estilos específicos para web (iguales al NotificationsModal)
+  // Estilos específicos para web
   overlayWeb: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -628,8 +1013,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     width: '100%',
     maxWidth: 600,
-    maxHeight: SCREEN_HEIGHT * 0.8,
-    minHeight: 400,
+    maxHeight: SCREEN_HEIGHT * 0.9, // Aumenté la altura máxima
+    minHeight: 500, // Aumenté la altura mínima
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -638,15 +1023,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 25,
     elevation: 25,
+    display: 'flex',
+    flexDirection: 'column',
   },
   contentWeb: {
     flex: 1,
     paddingHorizontal: 24,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
+  scrollContentWeb: {
     paddingTop: 20,
     paddingBottom: 24,
+    flexGrow: 1,
   },
   
-  // Estilos comunes (iguales al NotificationsModal)
+  // Estilos comunes
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -655,6 +1047,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
+    flexShrink: 0, // Evita que el header se contraiga
   },
   backButton: {
     padding: 5,
@@ -692,6 +1085,105 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
   },
+  
+  // Nuevos estilos para el dropdown personalizado
+  dropdownContainer: {
+    position: 'relative',
+    marginBottom: 8,
+  },
+  dropdownButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    backgroundColor: '#f8f9fa',
+    minHeight: 52,
+  },
+  dropdownButtonText: {
+    fontSize: 16,
+    color: '#333',
+    flex: 1,
+  },
+  placeholderText: {
+    color: '#999',
+    fontStyle: 'italic',
+  },
+  dropdownList: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    marginTop: 4,
+    maxHeight: 200,
+    zIndex: 1000,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  dropdownScrollView: {
+    maxHeight: 200,
+  },
+  dropdownItem: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  selectedDropdownItem: {
+    backgroundColor: '#1a365d',
+  },
+  dropdownItemText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  selectedDropdownItemText: {
+    color: '#fff',
+    fontWeight: '500',
+  },
+  
+  // Nuevos estilos para elementos deshabilitados
+  disabledInputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    backgroundColor: '#f1f3f4',
+    marginBottom: 8,
+    opacity: 0.7,
+  },
+  disabledPickerWrapper: {
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    backgroundColor: '#f1f3f4',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+    opacity: 0.7,
+  },
+  disabledText: {
+    fontSize: 16,
+    color: '#999',
+    fontStyle: 'italic',
+  },
+  
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -716,7 +1208,7 @@ const styles = StyleSheet.create({
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 32,
+    marginTop: 24, // Reduje el margen superior
     paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: '#f0f0f0',
@@ -805,5 +1297,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#333',
+  },
+  
+  // Estilos para el campo de descripción
+  textAreaContainer: {
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    borderRadius: 12,
+    backgroundColor: '#f8f9fa',
+    marginBottom: 8,
+    minHeight: 80,
+  },
+  textAreaInput: {
+    fontSize: 16,
+    color: '#333',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 80,
+    maxHeight: 120,
   },
 });
