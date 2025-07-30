@@ -11,8 +11,9 @@ export default function MinMaxMQ4({ min, max }: MinMaxMQ4Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>
-        <MaterialCommunityIcons name="chart-line" size={18} color="#1a365d" /> Registro Histórico de Gas
+       Registro Histórico de Gas
       </Text>
+       <MaterialCommunityIcons name="chart-line" size={30} color="#1a365d"style={styles.icon} /> 
       <View style={styles.row}>
         <View style={styles.column}>
           <Text style={[styles.label, { color: '#007BFF' }]}>Mínimo</Text>
@@ -41,12 +42,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
+    icon:{
+    alignSelf:'center',
+    marginBottom:20
+
+  },
   title: {
     fontSize: 16,
     fontWeight: '700',
     color: '#1a365d',
-    marginBottom: 30,
-    marginTop: 20,
+    marginBottom: 40,
+    marginTop: 30,
+    textAlign:'center',
   },
   row: {
     flexDirection: 'row',

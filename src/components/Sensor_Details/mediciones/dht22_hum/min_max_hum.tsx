@@ -11,8 +11,9 @@ export default function MinMaxHumidity({ min, max }: MinMaxHumidityProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>
-        <Ionicons name="water" size={18} color="#1a365d" /> Registro Histórico de Humedad
+        Registro Histórico de Humedad
       </Text>
+      <Ionicons name="water" size={30} color="#1a365d" style={styles.icon}/> 
       <View style={styles.row}>
         <View style={styles.column}>
           <Text style={[styles.label, { color: '#007BFF' }]}>Mínima</Text>
@@ -45,14 +46,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#1a365d',
-    marginBottom: 30,
-    marginTop: 20,
+    marginBottom: 40,
+    marginTop: 30,
+    textAlign:'center',
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,
+  },
+    icon:{
+    alignSelf:'center',
+    marginBottom:20
+
   },
   column: {
     alignItems: 'center',
