@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { FontAwesome5 } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 interface MinMaxMQ4Props {
   min: number;
@@ -11,20 +11,17 @@ export default function MinMaxMQ4({ min, max }: MinMaxMQ4Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>
-        <FontAwesome5 name="chart-line" size={16} color="#2d3748" /> Historial de gas (ppm)
+        <MaterialCommunityIcons name="chart-line" size={18} color="#1a365d" /> Registro Histórico de Gas
       </Text>
-
       <View style={styles.row}>
         <View style={styles.column}>
-          <Text style={styles.label}>Mínimo</Text>
-          <Text style={styles.value}>{min}</Text>
+          <Text style={[styles.label, { color: '#007BFF' }]}>Mínimo</Text>
+          <Text style={styles.value}>{min} ppm</Text>
         </View>
-
-        <View style={styles.divider} />
-
+        <View style={styles.separator} />
         <View style={styles.column}>
-          <Text style={styles.label}>Máximo</Text>
-          <Text style={styles.value}>{max}</Text>
+          <Text style={[styles.label, { color: '#e63946' }]}>Máximo</Text>
+          <Text style={styles.value}>{max} ppm</Text>
         </View>
       </View>
     </View>
@@ -33,46 +30,47 @@ export default function MinMaxMQ4({ min, max }: MinMaxMQ4Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 16,
-    width: '100%',
-    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 20,
     shadowColor: '#000',
     shadowOpacity: 0.06,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
-    marginBottom: 20,
   },
   title: {
-    fontSize: 14,
-    color: '#2d3748',
-    fontWeight: '600',
-    marginBottom: 10,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1a365d',
+    marginBottom: 30,
+    marginTop: 20,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    width: '100%',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
   },
   column: {
     alignItems: 'center',
     flex: 1,
   },
   label: {
-    fontSize: 13,
-    color: '#4a5568',
-    marginBottom: 4,
+    fontSize: 14,
+    marginBottom: 10,
   },
   value: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#1a365d',
   },
-  divider: {
+  separator: {
     width: 1,
+    height: 40,
     backgroundColor: '#e2e8f0',
-    marginHorizontal: 12,
+    marginHorizontal: 20,
   },
 });

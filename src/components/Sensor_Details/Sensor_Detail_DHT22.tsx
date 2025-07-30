@@ -102,7 +102,7 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   return (
     <ScrollView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
-      <View style={{marginTop:20}}></View>
+      <View style={{marginTop:20, marginBottom:20,}}></View>
       <Text style={styles.title}>{deviceName}</Text>
 
       <View style={[styles.gridContainer, isMobile && { flexDirection: 'column' }]}>

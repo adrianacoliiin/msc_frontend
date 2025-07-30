@@ -7,47 +7,65 @@ interface StatusMQ4Props {
 }
 
 export default function StatusMQ4({ value }: StatusMQ4Props) {
-  const isSafe = value <= 350;
-  const statusText = isSafe ? 'Nivel seguro' : '¡Peligro! Nivel alto de gas';
-  const color = isSafe ? '#38a169' : '#e53e3e'; // verde / rojo
-  const iconName = isSafe ? 'check-circle' : 'exclamation-triangle';
+  let statusText = 'Nivel seguro';
+  let iconName: 'check-circle' | 'exclamation-circle' | 'exclamation-triangle' = 'check-circle';
+  let textColor = '#38a169';     // verde
+  let bgColor = '#e6f4ea';        // verde claro
+
+  if (value > 700) {
+    statusText = '¡Peligro! Nivel alto de gas';
+    iconName = 'exclamation-triangle';
+    textColor = '#e63946';       // rojo
+    bgColor = '#fde8e8';         // rojo claro
+  } else if (value > 350) {
+    statusText = 'Precaución: Nivel medio';
+    iconName = 'exclamation-circle';
+    textColor = '#f4a261';       // naranja
+    bgColor = '#fff4e6';         // naranja claro
+  }
 
   return (
-    <View style={[styles.card, { borderLeftColor: color }]}>
-      <View style={styles.row}>
-        <FontAwesome name={iconName} size={24} color={color} style={{ marginRight: 10 }} />
-        <Text style={[styles.text, { color }]}>{statusText}</Text>
+    <View style={[styles.card, { backgroundColor: bgColor }]}>
+      <View style={styles.circle}>
+        <FontAwesome name={iconName} size={26} color={textColor} />
+        <Text style={[styles.statusText, { color: textColor }]}>{statusText}</Text>
+        <Text style={styles.subtext}>Última lectura: {value} ppm</Text>
       </View>
-      <Text style={styles.value}>Última lectura: {value} ppm</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 16,
     width: '100%',
-    borderLeftWidth: 6,
+    alignItems: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
     marginBottom: 20,
+    paddingTop:50,
   },
-  row: {
-    flexDirection: 'row',
+  circle: {
     alignItems: 'center',
-    marginBottom: 8,
+    justifyContent: 'center',
+    marginTop: 40,
+    marginBottom: 20,
   },
-  text: {
-    fontSize: 16,
-    fontWeight: '600',
+  statusText: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: 10,
+    marginBottom: 10,
+    textAlign: 'center',
   },
-  value: {
+  subtext: {
     fontSize: 14,
     color: '#4a5568',
+    textAlign: 'center',
+    marginBottom:50,
   },
 });

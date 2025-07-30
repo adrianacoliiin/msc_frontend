@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 interface LatestReadingMQ4Props {
@@ -9,65 +8,41 @@ interface LatestReadingMQ4Props {
 }
 
 export default function LatestReadingMQ4({ value, updatedAt }: LatestReadingMQ4Props) {
+  const unit = 'ppm';
+  const label = 'Nivel de gas';
   const minValue = 0;
-  const maxValue = 1000;
+  const maxValue = 300;
 
-  const radius = 40;
-  const strokeWidth = 6;
-  const circumference = 2 * Math.PI * radius;
-  const percentage = Math.min(Math.max((value - minValue) / (maxValue - minValue), 0), 1);
-  const strokeDashoffset = circumference * (1 - percentage) / 2;
+  let color = '#007BFF';
+  if (value > 700) color = '#e63946';
+  else if (value > 300) color = '#f4a261';
 
   return (
     <View style={styles.card}>
-      <View style={styles.gaugeContainer}>
-        <Svg width={100} height={60}>
-          <Circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke="#e2e8f0"
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference / 4}
-            transform="rotate(-90 50 50)"
-          />
-          <Circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke="#3182ce"
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset + circumference / 4}
-            transform="rotate(-90 50 50)"
-            strokeLinecap="round"
-          />
-        </Svg>
-        <View style={styles.centerText}>
-          <Text style={styles.valueText}>{value}</Text>
-          <Text style={styles.unitText}>ppm</Text>
+      <View style={styles.circle}>
+        <MaterialCommunityIcons name="gas-cylinder" size={20} color={color} />
+        <Text style={[styles.valueText, { color }]}>{value} {unit}</Text>
+        <Text style={styles.labelText}>{label}</Text>
+      </View>
+      
+      <View style={styles.minMaxContainer}>
+        <View style={styles.minMaxRow}>
+          <Text style={styles.minMaxLabel}>Min recomendada</Text>
+          <Text style={styles.minMaxValue}>{minValue} {unit}</Text>
+        </View>
+        <View style={styles.separator} />
+        <View style={styles.minMaxRow}>
+          <Text style={styles.minMaxLabel}>Max recomendada</Text>
+          <Text style={styles.minMaxValue}>{maxValue} {unit}</Text>
         </View>
       </View>
-
-      <Text style={styles.labelText}>
-        <MaterialCommunityIcons name="gas-cylinder" size={16} color="#2d3748" /> Nivel de gas
-      </Text>
-
-      {updatedAt && (
-        <Text style={styles.timestamp}>
-          Última lectura: {new Date(updatedAt).toLocaleString()}
-        </Text>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 16,
     width: '100%',
@@ -79,34 +54,47 @@ const styles = StyleSheet.create({
     elevation: 1,
     marginBottom: 20,
   },
-  gaugeContainer: {
-    position: 'relative',
+  circle: {
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  centerText: {
-    position: 'absolute',
-    alignItems: 'center',
-    top: 10,
+    marginBottom: 8,
+    marginTop: 20,
   },
   valueText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1a365d',
-  },
-  unitText: {
-    fontSize: 14,
-    color: '#4a5568',
+    marginTop: 4,
   },
   labelText: {
-    marginTop: 6,
     fontSize: 14,
-    color: '#2d3748',
-    fontWeight: '600',
+    color: '#4a5568',
+    marginTop: 2,
+    marginBottom: 20,
   },
-  timestamp: {
-    fontSize: 12,
-    color: '#718096',
-    marginTop: 6,
+  minMaxContainer: {
+    width: '100%',
+    paddingHorizontal: 10,
+    marginTop: 10,
+  },
+  minMaxRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 2,
+  },
+  minMaxLabel: {
+    fontWeight: '700',
+    color: '#2d3748',
+  },
+  minMaxValue: {
+    fontWeight: '500',
+    color: '#2d3748',
+    marginBottom: 10,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#e2e8f0',
+    marginVertical: 4,
+    marginTop: 20,
+    marginBottom: 20,
   },
 });
