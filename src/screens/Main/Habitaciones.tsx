@@ -59,7 +59,7 @@ const Habitaciones: React.FC<HabitacionesProps> = ({ onSelectDevice }) => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Habitaciones</Text>
+        <Text style={styles.headerTitle}>Dispositivos</Text>
         <TouchableOpacity style={styles.menuButton}>
           <Ionicons name="ellipsis-horizontal" size={24} color="#212529" />
         </TouchableOpacity>

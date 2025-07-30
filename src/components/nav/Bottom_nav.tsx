@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
 const icons = [
-  { name: 'cube-outline', label: 'Monitoreo' },
+
   { name: 'bar-chart-outline', label: 'Reportes' },
   { name: 'hardware-chip-outline', label: 'Dispositivos' },
   { name: 'settings-outline', label: 'Mantenimiento' },
@@ -27,7 +27,7 @@ export default function Bottom_Nav({selectedIndex, onSelect}:Props) {
     console.log('🧭 Tab cambiada a:', index);
 
     Animated.spring(translateX, {
-      toValue: (containerWidth / 5) * index,
+      toValue: (containerWidth / 3.9) * index,
       useNativeDriver: true,
     }).start();
   };

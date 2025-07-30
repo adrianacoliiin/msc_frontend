@@ -33,7 +33,7 @@ export default function ReportHeader({ activeReport, onReportChange }: ReportHea
     <View style={styles.container}>
 
 
-          <Text style={styles.title}>Reportes</Text>
+          <Text style={styles.title}>Habitación Actual</Text>
 
  
       

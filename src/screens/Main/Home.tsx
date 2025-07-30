@@ -79,11 +79,10 @@ if (selectedDevice?.deviceId && selectedDevice?.deviceName && selectedDevice?.se
     }
 
     switch (tab) {
+
       case 0:
-        return <Monitoring />;
-      case 1:
         return <Reports />;
-      case 2:
+      case 1:
         return (
           <Habitaciones
             onSelectDevice={(device) => {
@@ -92,9 +91,9 @@ if (selectedDevice?.deviceId && selectedDevice?.deviceName && selectedDevice?.se
             }}
           />
         );
-      case 3:
+      case 2:
         return <Maintenance />;
-      case 4:
+      case 3:
         return <Profile />;
       default:
         return null;

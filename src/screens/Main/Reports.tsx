@@ -105,7 +105,7 @@ export default function Reports() {
           <>
             {/* Header con título y selector de habitación */}
             <View style={styles.desktopHeader}>
-              <Text style={styles.desktopTitle}>Reportes</Text>
+              <Text style={styles.desktopTitle}>Habitación Actual</Text>
               <RoomSelector 
                 selectedRoom={selectedRoom}
                 onRoomChange={handleRoomChange}
