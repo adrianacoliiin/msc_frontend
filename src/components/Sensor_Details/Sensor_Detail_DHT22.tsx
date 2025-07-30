@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, StatusBar, useWindowDimensions } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/Auth_Context';
 import { getLatestTelemetry, getTelemetryHistory, getTelemetryStats } from '../../api/telemetry_Api';
@@ -7,10 +7,8 @@ import { getLatestTelemetry, getTelemetryHistory, getTelemetryStats } from '../.
 import LatestTempReading from './mediciones/dht22_temp/latest_temp_reading';
 import MinMaxTemp from './mediciones/dht22_temp/min_max_temp';
 
-
 import LatestHumReading from './mediciones/dht22_hum/latest_hum_reading';
 import MinMaxHum from './mediciones/dht22_hum/min_max_hum';
-import HumGraph from './mediciones/dht22_hum/hum_graph';
 
 interface PropsWeb {
   deviceId?: string;
@@ -21,10 +19,10 @@ interface PropsWeb {
 export default function Sensor_Detail_DHT22(props: PropsWeb) {
   const route = useRoute();
   const { token } = useAuth();
+  const { width } = useWindowDimensions();
+  const isMobile = width < 768;
 
-  const isWeb = Platform.OS === 'web';
   const { deviceId, deviceName } = props;
-
   const [latest, setLatest] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
@@ -49,10 +47,7 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
       const humStats = await getTelemetryStats(deviceId, 'humidity', 'dht22', token);
       const recentHistory = await getTelemetryHistory(deviceId, { sensorType: 'dht22' }, token);
 
-      // ⏰ Ajustar timestamps 4 horas atrás
-// ⏰ Deja los timestamps tal cual
-let finalHistory = recentHistory || [];
-
+      let finalHistory = recentHistory || [];
 
       if (finalHistory.length > 0) {
         const now = new Date();
@@ -107,35 +102,34 @@ let finalHistory = recentHistory || [];
   return (
     <ScrollView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
+      <View style={{marginTop:20}}></View>
       <Text style={styles.title}>{deviceName}</Text>
 
-      {/* TEMPERATURA */}
-      {latest?.temperature !== undefined && (
-        <LatestTempReading value={latest.temperature} />
-      )}
+      <View style={[styles.gridContainer, isMobile && { flexDirection: 'column' }]}>
+        {latest?.temperature !== undefined && (
+          <View style={[styles.gridItem, isMobile && { width: '100%' }]}>
+            <LatestTempReading value={latest.temperature} />
+          </View>
+        )}
 
-      {stats?.temperature && (
-        <MinMaxTemp
-          min={stats.temperature.min}
-          max={stats.temperature.max}
-        />
-      )}
+        {latest?.humidity !== undefined && (
+          <View style={[styles.gridItem, isMobile && { width: '100%' }]}>
+            <LatestHumReading value={latest.humidity} />
+          </View>
+        )}
 
+        {stats?.temperature && (
+          <View style={[styles.gridItem, isMobile && { width: '100%' }]}>
+            <MinMaxTemp min={stats.temperature.min} max={stats.temperature.max} />
+          </View>
+        )}
 
-
-      {/* HUMEDAD */}
-      {latest?.humidity !== undefined && (
-        <LatestHumReading value={latest.humidity} />
-      )}
-
-      {stats?.humidity && (
-        <MinMaxHum
-          min={stats.humidity.min}
-          max={stats.humidity.max}
-        />
-      )}
-
-
+        {stats?.humidity && (
+          <View style={[styles.gridItem, isMobile && { width: '100%' }]}>
+            <MinMaxHum min={stats.humidity.min} max={stats.humidity.max} />
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -155,6 +149,15 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: '#1a365d',
-    marginBottom: 10,
+    marginBottom: 20,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  gridItem: {
+    width: '48%',
+    marginBottom: 16,
   },
 });

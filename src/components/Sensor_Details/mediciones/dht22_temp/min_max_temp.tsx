@@ -15,12 +15,12 @@ export default function MinMaxTemp({ min, max }: Props) {
       </Text>
       <View style={styles.row}>
         <View style={styles.column}>
-          <Text style={styles.label}>Mínima</Text>
+          <Text style={[styles.label,{color:'#007BFF'}]}>Mínima</Text>
           <Text style={styles.value}>{min} °C</Text>
         </View>
         <View style={styles.separator} />
         <View style={styles.column}>
-          <Text style={styles.label}>Máxima</Text>
+          <Text style={[styles.label,{color:'#e63946'}]}>Máxima</Text>
           <Text style={styles.value}>{max} °C</Text>
         </View>
       </View>
@@ -45,12 +45,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#1a365d',
-    marginBottom: 12,
+    marginBottom: 30,
+    marginTop:20,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom:20,
   },
   column: {
     alignItems: 'center',
@@ -59,7 +61,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     color: '#4a5568',
-    marginBottom: 4,
+    marginBottom: 10,
   },
   value: {
     fontSize: 20,

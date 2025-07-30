@@ -1,81 +1,48 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 
-interface LatestHumidityReadingProps {
+interface Props {
   value: number;
-  updatedAt?: string;
 }
 
-export default function LatestHumidityReading({ value, updatedAt }: LatestHumidityReadingProps) {
-  const minValue = 0;
-  const maxValue = 100;
+export default function LatestHumidityReading({ value }: Props) {
+  const unit = '% HR';
+  const label = 'Humedad';
+  const minValue = 5;
+  const maxValue = 45;
 
-  const radius = 40;
-  const strokeWidth = 6;
-  const circumference = 2 * Math.PI * radius;
-  const percentage = Math.min(Math.max((value - minValue) / (maxValue - minValue), 0), 1);
-  const strokeDashoffset = circumference * (1 - percentage) / 2;
-
-  // Color dinámico según el nivel de humedad
-  const getColor = () => {
-    if (value < 30) return '#4299e1'; // Azul - Bajo
-    if (value <= 60) return '#38a169'; // Verde - Normal
-    return '#dd6b20'; // Naranja - Alto
-  };
-
-  const color = getColor();
+  let color = '#007BFF';
+  if (value > 60) color = '#dd6b20';       // muy alta
+  else if (value >= 30) color = '#38a169'; // buena
+  else color = '#4299e1';                  // baja
 
   return (
     <View style={styles.card}>
-      <View style={styles.gaugeContainer}>
-        <Svg width={100} height={60}>
-          <Circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke="#e2e8f0"
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference / 4}
-            transform="rotate(-90 50 50)"
-          />
-          <Circle
-            cx="50"
-            cy="50"
-            r={radius}
-            stroke={color}
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset + circumference / 4}
-            transform="rotate(-90 50 50)"
-            strokeLinecap="round"
-          />
-        </Svg>
-        <View style={styles.centerText}>
-          <Text style={styles.valueText}>{value}%</Text>
-        </View>
+      <View style={styles.circle}>
+        <Ionicons name="water" size={20} color={color} />
+        <Text style={[styles.valueText, { color }]}>{value} {unit}</Text>
+        <Text style={styles.labelText}>{label}</Text>
       </View>
 
-      <Text style={styles.labelText}>
-        <MaterialCommunityIcons name="water-percent" size={16} color="#2d3748" /> Humedad ambiental
-      </Text>
-
-      {updatedAt && (
-        <Text style={styles.timestamp}>
-          Última lectura: {new Date(updatedAt).toLocaleString()}
-        </Text>
-      )}
+      <View style={styles.minMaxContainer}>
+        <View style={styles.minMaxRow}>
+          <Text style={styles.minMaxLabel}>MIN recomendada </Text>
+          <Text style={styles.minMaxValue}>{minValue} {unit}</Text>
+        </View>
+        <View style={styles.separator} />
+        <View style={styles.minMaxRow}>
+          <Text style={styles.minMaxLabel}>MAX recomendada</Text>
+          <Text style={styles.minMaxValue}>{maxValue} {unit}</Text>
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 16,
     width: '100%',
@@ -87,32 +54,47 @@ const styles = StyleSheet.create({
     elevation: 1,
     marginBottom: 20,
   },
-  gaugeContainer: {
-    position: 'relative',
+  circle: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
-  },
-  centerText: {
-    position: 'absolute',
-    top: '35%',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
+    marginBottom: 8,
+    marginTop:20,
   },
   valueText: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: '#1a365d',
+    marginTop: 4,
   },
   labelText: {
     fontSize: 14,
-    color: '#2d3748',
-    fontWeight: '600',
-    marginBottom: 4,
+    color: '#4a5568',
+    marginTop: 2,
+    marginBottom:20,
   },
-  timestamp: {
-    fontSize: 12,
-    color: '#718096',
+  minMaxContainer: {
+    width: '100%',
+    paddingHorizontal: 10,
+    marginTop: 10,
+  },
+  minMaxRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginVertical: 2,
+  },
+  minMaxLabel: {
+    fontWeight: '700',
+    color: '#2d3748',
+  },
+  minMaxValue: {
+    fontWeight: '500',
+    color: '#2d3748',
+    marginBottom:10,
+  },
+  separator: {
+    height: 1,
+    marginTop:20,
+    marginBottom:20,
+    backgroundColor: '#e2e8f0',
+    marginVertical: 4,
   },
 });
