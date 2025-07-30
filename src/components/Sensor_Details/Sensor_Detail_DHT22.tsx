@@ -122,12 +122,14 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
       <View style={{ marginTop: 20, marginBottom: 20 }}></View>
 
-      <Text style={styles.title}>{deviceName}</Text>
+<View style={styles.header}>
+  <Text style={styles.title}>{deviceName}</Text>
+  <TouchableOpacity style={styles.moveButton} onPress={() => setModalVisible(true)}>
+    <Ionicons name="swap-horizontal" size={16} color="#1a365d" />
+    <Text style={styles.moveButtonText}>Mover</Text>
+  </TouchableOpacity>
+</View>
 
-      <TouchableOpacity style={styles.moveButton} onPress={() => setModalVisible(true)}>
-        <Ionicons name="swap-horizontal" size={16} color="#1a365d" />
-        <Text style={styles.moveButtonText}>Mover</Text>
-      </TouchableOpacity>
 
       <View style={[styles.gridContainer, isMobile && { flexDirection: 'column' }]}>
         {latest?.temperature !== undefined && (
@@ -171,6 +173,13 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: '#f8f9fa',
   },
+  header: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 20,
+},
+
   centered: {
     flex: 1,
     justifyContent: 'center',
@@ -186,7 +195,7 @@ const styles = StyleSheet.create({
   moveButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignSelf: 'flex-end',
     marginBottom: 20,
     paddingHorizontal: 12,
     paddingVertical: 6,
