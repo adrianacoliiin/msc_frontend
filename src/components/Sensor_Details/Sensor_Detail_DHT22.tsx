@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, StatusBar, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, StatusBar, useWindowDimensions, TouchableOpacity } from 'react-native';
 import { useRoute } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
 import { useAuth } from '../../context/Auth_Context';
 import { getLatestTelemetry, getTelemetryHistory, getTelemetryStats } from '../../api/telemetry_Api';
+import { getRooms } from '../../api/room_Api';
 
 import LatestTempReading from './mediciones/dht22_temp/latest_temp_reading';
 import MinMaxTemp from './mediciones/dht22_temp/min_max_temp';
-
 import LatestHumReading from './mediciones/dht22_hum/latest_hum_reading';
 import MinMaxHum from './mediciones/dht22_hum/min_max_hum';
+import Move_Device_Modal from '../../screens/modales/device/Move_Device_Modal';
 
 interface PropsWeb {
   deviceId?: string;
@@ -27,6 +30,8 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   const [stats, setStats] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [rooms, setRooms] = useState([]);
 
   useEffect(() => {
     if (deviceId) {
@@ -39,6 +44,10 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
       return () => clearInterval(intervalId);
     }
   }, [deviceId]);
+
+  useEffect(() => {
+    fetchRooms();
+  }, []);
 
   const fetchData = async () => {
     try {
@@ -87,10 +96,19 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
     }
   };
 
+  const fetchRooms = async () => {
+    try {
+      const data = await getRooms(token);
+      setRooms(data);
+    } catch (err) {
+      console.error('Error cargando habitaciones:', err);
+    }
+  };
+
   if (!deviceId || !deviceName) {
     return (
       <View style={styles.centered}>
-        <Text style={{ color: 'red' }}>Faltan parámetros: deviceId o deviceName</Text>
+        <Text style={{ color: 'red' }}>Faltan párámetros: deviceId o deviceName</Text>
       </View>
     );
   }
@@ -102,8 +120,14 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
   return (
     <ScrollView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
-      <View style={{marginTop:20, marginBottom:20,}}></View>
+      <View style={{ marginTop: 20, marginBottom: 20 }}></View>
+
       <Text style={styles.title}>{deviceName}</Text>
+
+      <TouchableOpacity style={styles.moveButton} onPress={() => setModalVisible(true)}>
+        <Ionicons name="swap-horizontal" size={16} color="#1a365d" />
+        <Text style={styles.moveButtonText}>Mover</Text>
+      </TouchableOpacity>
 
       <View style={[styles.gridContainer, isMobile && { flexDirection: 'column' }]}>
         {latest?.temperature !== undefined && (
@@ -130,6 +154,14 @@ export default function Sensor_Detail_DHT22(props: PropsWeb) {
           </View>
         )}
       </View>
+
+      <Move_Device_Modal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        deviceId={deviceId}
+        currentRoomId={null} // opcional
+        availableRooms={rooms}
+      />
     </ScrollView>
   );
 }
@@ -151,6 +183,21 @@ const styles = StyleSheet.create({
     color: '#1a365d',
     marginBottom: 20,
   },
+  moveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginBottom: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#e2e8f0',
+    borderRadius: 8,
+  },
+  moveButtonText: {
+    color: '#1a365d',
+    marginLeft: 6,
+    fontWeight: '600',
+  },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -161,3 +208,4 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 });
+
