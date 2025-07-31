@@ -12,6 +12,7 @@ import { Picker } from '@react-native-picker/picker';
 import { useAuth } from '../../context/Auth_Context';
 import { getRooms } from '../../api/room_Api';
 import { getLatestTelemetry, getTelemetryStats } from '../../api/telemetry_Api';
+import Notification_Button from '../../components/botones/NotificationsButton';
 
 import LatestTempReading from '../../components/Sensor_Details/mediciones/dht22_temp/latest_temp_reading';
 import MinMaxHumidity from '../../components/Sensor_Details/mediciones/dht22_hum/min_max_hum';
@@ -129,7 +130,9 @@ const Reports = () => {
   };
 
   return (
+    <>
     <ScrollView style={styles.container}>
+      
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
  
       <Text style={styles.title}>Reportes por habitación</Text>
@@ -248,8 +251,14 @@ const Reports = () => {
           );
         })
       )}
+        
     </ScrollView>
+    <Notification_Button />
+    </>
+    
+    
   );
+
 };
 
 const styles = StyleSheet.create({
