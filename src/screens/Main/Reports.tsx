@@ -131,11 +131,13 @@ const Reports = () => {
   return (
     <ScrollView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#f8f9fa" />
-      <View style={{marginTop:20}}></View>
+ 
       <Text style={styles.title}>Reportes por habitación</Text>
 
       <View style={styles.selectContainer}>
+        <View style={{marginTop:20}}></View>
         <Text style={styles.label}>Selecciona una habitación:</Text>
+        <View style={{marginTop:20}}></View>
         {Platform.OS === 'android' ? (
           <Picker
             selectedValue={selectedRoomId}
@@ -252,7 +254,10 @@ const Reports = () => {
 
 const styles = StyleSheet.create({
   container: { padding: 20, backgroundColor: '#f8f9fa' },
-  title: { fontSize: 22, fontWeight: '700', color: '#1a365d', marginBottom: 20 },
+  title: {    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#333',
+    paddingTop: 30, },
   pendingText: { fontSize: 14, fontStyle: 'italic', color: '#f0a500', marginTop: 10 },
   selectContainer: { marginBottom: 30 },
   label: { fontSize: 16, fontWeight: '600', marginBottom: 8, color: '#2d3748' },
@@ -282,7 +287,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     paddingBottom: 30,
   },
-  deviceTitle: { fontSize: 18, fontWeight: '600', color: '#1a365d', marginBottom: 12 },
+  deviceTitle: { fontSize: 18, fontWeight: '600', color: '#1a365d', marginBottom: 20 },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
