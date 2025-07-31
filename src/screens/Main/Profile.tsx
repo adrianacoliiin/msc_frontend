@@ -276,7 +276,7 @@ export default function Profile() {
                     onPress={() => openEditUserModal(user)}
                     style={{ marginTop: 10, alignSelf: 'flex-start' }}
                   >
-                    <Ionicons name="create-outline" size={20} color="#203D7F" />
+                    <Ionicons name="create-outline" size={20} color="#203D7F" style={{marginLeft:'92%'}}/>
                   </TouchableOpacity>
                 </View>
               ))}
