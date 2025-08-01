@@ -10,7 +10,7 @@ WORKDIR /app
 
 # 3. Copia lockfile + package.json e instala dependencias idénticas
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm install --legacy-peer-deps
 
 # 4. Copia todo el código
 COPY . .
