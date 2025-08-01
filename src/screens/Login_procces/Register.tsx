@@ -14,7 +14,6 @@ import Toast from 'react-native-toast-message';
 
 import Web_input from '../../components/botones/Web_input';
 import Web_Button from '../../components/botones/Web_button';
-import Google_Button from '../../components/botones/Google_button';
 import Rounded_Input from '../../components/botones/Rounded_Input';
 import Rounded_Button from '../../components/botones/Rounded_Button';
 import Back_Row_Title from '../../components/nav/Back_Row_Title';
@@ -163,7 +162,6 @@ export default function Register({ navigation }: Props) {
             disabled={loading}
           />
 
-          <Google_Button onPress={() => console.log('Sign in with Google')} />
         </View>
 
         <View style={webStyles.rightPanel}>

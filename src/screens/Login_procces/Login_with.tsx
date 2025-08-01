@@ -19,7 +19,6 @@ import Rounded_Button from '../../components/botones/Rounded_Button';
 import Back_Row_Title from '../../components/nav/Back_Row_Title';
 import Web_input from '../../components/botones/Web_input';
 import Web_Button from '../../components/botones/Web_button';
-import Google_Button from '../../components/botones/Google_button';
 
 import { API_URL } from '@env';
 import * as SecureStore from 'expo-secure-store';
@@ -161,7 +160,6 @@ export default function Login_with({ navigation }: Props) {
             onPress={handle_Login}
             disabled={loading}
           />
-          <Google_Button onPress={() => console.log('Sign in with Google')} />
         </View>
       </View>
     );

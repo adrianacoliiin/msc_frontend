@@ -11,6 +11,7 @@ interface RoundedButtonProps {
   extraStyle?: ViewStyle;
   iconRight?: React.ReactNode;
   iconLeft?: React.ReactNode;
+  disabled?: boolean;
 }
 
 export default function Rounded_Button({

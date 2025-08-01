@@ -10,6 +10,7 @@ interface Props {
   title: string;
   onPress: (event: GestureResponderEvent) => void;
   style?: ViewStyle;
+  disabled?: boolean;
 }
 
 export default function Web_Button({ title, onPress, style }: Props) {
