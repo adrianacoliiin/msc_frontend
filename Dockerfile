@@ -16,7 +16,7 @@ RUN npm ci
 COPY . .
 
 # 5. Construye la web (genera /app/web-build)
-RUN npx expo-cli build:web --no-interactive
+RUN npx expo export:web
 
 # 6. Segunda etapa: runtime minimal
 FROM node:18-alpine AS runner
