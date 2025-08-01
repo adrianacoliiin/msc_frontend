@@ -7,6 +7,7 @@ import Login from '../screens/Login_procces/Login';
 import Register from '../screens/Login_procces/Register';
 import Login_with from '../screens/Login_procces/Login_with';
 import Forgot_password from '../screens/Login_procces/Forgot_password';
+import ResetPassword from '../screens/Login_procces/ResetPassword';
 import Home from '../screens/Main/Home';
 import Sensor_Detail_DHT22 from '../components/Sensor_Details/Sensor_Detail_DHT22';
 import Sensor_Detail_MQ4 from '../components/Sensor_Details/Sensor_Detail_MQ4';
@@ -18,6 +19,7 @@ export type RootStackParamList = {
   Login_with: undefined;
   Register: undefined;
   Forgot_password: undefined;
+  ResetPassword: { token?: string };
   Home: undefined;
   Sensor_Detail_DHT22: { deviceId: string; deviceName: string };
   Sensor_Detail_PIR: { deviceId: string; deviceName: string };
@@ -35,6 +37,7 @@ export default function App_Navigator() {
           <Stack.Screen name="Login_with" component={Login_with} />
           <Stack.Screen name="Register" component={Register} />
           <Stack.Screen name="Forgot_password" component={Forgot_password} />
+          <Stack.Screen name="ResetPassword" component={ResetPassword} />
           <Stack.Screen name="Home" component={Home} />
 
           {/* Detalles de sensores */}
